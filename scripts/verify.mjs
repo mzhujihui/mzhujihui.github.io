@@ -6,6 +6,7 @@
  * - Ensures inactive/empty sections are omitted cleanly with zero index drift
  */
 
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -85,6 +86,7 @@ export function verifyDist({ distDir = DIST_DIR, content = null } = {}) {
     "assets/styles.css",
     "assets/client.js",
     "assets/folio-avoidance.js",
+    "assets/raking-light.js",
     "assets/favicon.svg",
     "llms.txt",
     "llms-full.txt",
@@ -115,6 +117,20 @@ export function verifyDist({ distDir = DIST_DIR, content = null } = {}) {
   for (const [sec, rel] of sectionPages) {
     if (active[sec].length === 0) {
       assert(!fs.existsSync(path.join(distDir, rel)), `Empty section ${sec} should not emit ${rel}`);
+    }
+  }
+
+  // Syntax-check all built client JS files so broken ESM/syntax never ships silently
+  const assetsDir = path.join(distDir, "assets");
+  if (fs.existsSync(assetsDir)) {
+    for (const entry of fs.readdirSync(assetsDir)) {
+      if (!entry.endsWith(".js")) continue;
+      const jsFile = path.join(assetsDir, entry);
+      try {
+        execFileSync(process.execPath, ["--check", jsFile], { stdio: "pipe" });
+      } catch (err) {
+        errors.push(`Invalid JS syntax in assets/${entry}: ${err.stderr?.toString().trim() || err.message}`);
+      }
     }
   }
 

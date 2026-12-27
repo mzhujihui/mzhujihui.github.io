@@ -379,8 +379,53 @@ function renderNoteRow(note) {
   </a>`;
 }
 
+export function renderRakingLightStage(study) {
+  const cfg = study?.interactive;
+  if (!cfg || cfg.kind !== "raking-light") return "";
+  const angle = Number(cfg.defaultAngle) || 24;
+  return `
+  <figure class="raking-figure" data-raking-light data-default-angle="${angle}">
+    <div class="raking-stage" data-raking-stage>
+      <canvas
+        class="raking-canvas"
+        data-raking-canvas
+        width="420"
+        height="315"
+        role="img"
+        aria-label="无墨盲压棉纸画布，随光线倾角变化显出纸纹、中缝折痕与压印边界"
+      ></canvas>
+    </div>
+    <div class="raking-controls">
+      <label class="raking-label" for="raking-range-${escapeHtml(study.id)}">
+        <span>光线倾角</span>
+        <span class="mono raking-readout" data-raking-readout>${angle}° · 午后侧光</span>
+      </label>
+      <input
+        id="raking-range-${escapeHtml(study.id)}"
+        class="raking-range"
+        data-raking-range
+        type="range"
+        min="8"
+        max="78"
+        value="${angle}"
+        aria-label="调节窗光倾角（8度暮色掠光至78度正午直射）"
+      />
+      <p class="raking-note" data-raking-note aria-live="polite">
+        光线斜着掠过纸面，棉纸纤维与无墨压印的边缘清楚浮现。
+      </p>
+    </div>
+    <figcaption class="ed-figcaption">
+      <span>${escapeHtml(cfg.caption || study.title)}</span>
+      <i>${escapeHtml(cfg.hint || "水平拨动或调节倾角")}</i>
+    </figcaption>
+  </figure>`;
+}
+
 function renderEditorialMedia(media, loading = "lazy") {
   if (!media) return "";
+  if (media.type === "raking-light") {
+    return renderRakingLightStage(media.study);
+  }
   if (media.type === "diptych") {
     const imgs = media.frames
       .map(
@@ -799,16 +844,19 @@ export function renderStudiesPage({ studies = [] }) {
     .map((study, idx) => {
       const num = study.num || String(idx + 1).padStart(2, "0");
       const paragraphsHtml = (study.paragraphs || []).map((p) => `<p>${escapeHtml(p)}</p>`).join("");
-      const mediaHtml = study.image
-        ? `<figure class="study-figure">
-            <img src="${escapeHtml(study.image)}" alt="${escapeHtml(study.imageAlt || study.title)}" />
-            ${
-              study.imageCaption
-                ? `<figcaption class="ed-figcaption"><span>${escapeHtml(study.imageCaption)}</span>${study.year ? `<i>${escapeHtml(study.year)}</i>` : ""}</figcaption>`
-                : ""
-            }
-          </figure>`
-        : "";
+      const mediaHtml =
+        study.interactive?.kind === "raking-light"
+          ? `<div class="study-interactive-wrap">${renderRakingLightStage(study)}</div>`
+          : study.image
+            ? `<figure class="study-figure">
+                <img src="${escapeHtml(study.image)}" alt="${escapeHtml(study.imageAlt || study.title)}" />
+                ${
+                  study.imageCaption
+                    ? `<figcaption class="ed-figcaption"><span>${escapeHtml(study.imageCaption)}</span>${study.year ? `<i>${escapeHtml(study.year)}</i>` : ""}</figcaption>`
+                    : ""
+                }
+              </figure>`
+            : "";
       const linksHtml = (study.links || []).map((l) => renderLinkButton(l)).join("");
 
       return `

@@ -7,6 +7,15 @@ import {
   clampTitleBox,
   solveTitleAvoidance,
 } from "./folio-avoidance.js";
+import {
+  DEFAULT_ANGLE,
+  MAX_ANGLE,
+  MIN_ANGLE,
+  buildPaperField,
+  clampAngle,
+  describeLightAngle,
+  shadePaperField,
+} from "./raking-light.js";
 
 (function () {
   var STORAGE_KEY = "zjh-site-theme";
@@ -24,17 +33,7 @@ import {
     toastEl.textContent = message;
     toastEl.classList.add("visible");
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeoutimport {
-  CANVAS_HEIGHT,
-  CANVAS_WIDTH,
-  PET_SAMPLE,
-  SAFE_INSET,
-  buildProtectedZone,
-  clampTitleBox,
-  solveTitleAvoidance,
-} from "./folio-avoidance.js";
-
-(function () {
+    toastTimer = setTimeout(function () {
       toastEl.classList.remove("visible");
     }, 2400);
   }
@@ -127,17 +126,7 @@ import {
           labelEl.textContent = "已复制";
         }
         showToast(customText ? "已复制文章摘要和原文链接" : "已复制名片和完整资料链接");
-        timer = setTimeoutimport {
-  CANVAS_HEIGHT,
-  CANVAS_WIDTH,
-  PET_SAMPLE,
-  SAFE_INSET,
-  buildProtectedZone,
-  clampTitleBox,
-  solveTitleAvoidance,
-} from "./folio-avoidance.js";
-
-(function () {
+        timer = setTimeout(function () {
           btn.classList.remove("btn-copied");
           if (labelEl) labelEl.textContent = original;
         }, 2200);
@@ -156,17 +145,7 @@ import {
         btn.classList.add("copied");
         btn.textContent = "已复制";
         showToast("已复制命令：" + cmd);
-        timer = setTimeoutimport {
-  CANVAS_HEIGHT,
-  CANVAS_WIDTH,
-  PET_SAMPLE,
-  SAFE_INSET,
-  buildProtectedZone,
-  clampTitleBox,
-  solveTitleAvoidance,
-} from "./folio-avoidance.js";
-
-(function () {
+        timer = setTimeout(function () {
           btn.classList.remove("copied");
           btn.textContent = original;
         }, 1800);
@@ -567,6 +546,101 @@ import {
     });
   }
 
+  function initRakingLightStudies() {
+    var instances = [];
+    document.querySelectorAll("[data-raking-light]").forEach(function (root) {
+      var canvas = root.querySelector("[data-raking-canvas]");
+      var range = root.querySelector("[data-raking-range]");
+      var readout = root.querySelector("[data-raking-readout]");
+      var noteEl = root.querySelector("[data-raking-note]");
+      if (!canvas || !canvas.getContext) return;
+      var ctx = canvas.getContext("2d");
+      if (!ctx) return;
+
+      var width = canvas.width || 420;
+      var height = canvas.height || 315;
+      var field = buildPaperField(width, height);
+      var imgData = ctx.createImageData(width, height);
+      var angle = clampAngle(root.getAttribute("data-default-angle") || DEFAULT_ANGLE);
+      var scrub = null;
+
+      function updateUI(deg) {
+        angle = clampAngle(deg);
+        var dark = document.documentElement.getAttribute("data-theme") === "dark";
+        shadePaperField(field, imgData.data, angle, dark);
+        ctx.putImageData(imgData, 0, 0);
+
+        var info = describeLightAngle(angle);
+        var pct = ((angle - MIN_ANGLE) / (MAX_ANGLE - MIN_ANGLE)) * 100;
+        if (range) {
+          range.value = String(angle);
+          range.style.setProperty("--played", pct + "%");
+          range.setAttribute("aria-valuetext", angle + "度，" + info.label);
+        }
+        if (readout) readout.textContent = angle + "° · " + info.label;
+        if (noteEl) noteEl.textContent = info.note;
+      }
+
+      if (range) {
+        range.addEventListener("input", function () {
+          updateUI(range.valueAsNumber);
+        });
+      }
+
+      canvas.addEventListener("pointerdown", function (ev) {
+        scrub = {
+          id: ev.pointerId,
+          startX: ev.clientX,
+          startY: ev.clientY,
+          startAngle: angle,
+          locked: false,
+        };
+      });
+
+      canvas.addEventListener("pointermove", function (ev) {
+        if (!scrub || ev.pointerId !== scrub.id) return;
+        var dx = ev.clientX - scrub.startX;
+        var dy = ev.clientY - scrub.startY;
+        if (!scrub.locked) {
+          if (Math.hypot(dx, dy) < 6) return;
+          // Yield to vertical page scrolling on touchscreens
+          if (Math.abs(dy) > Math.abs(dx)) {
+            scrub = null;
+            return;
+          }
+          scrub.locked = true;
+          if (canvas.setPointerCapture) canvas.setPointerCapture(ev.pointerId);
+        }
+        var rect = canvas.getBoundingClientRect();
+        var deltaDeg = (dx / Math.max(160, rect.width)) * (MAX_ANGLE - MIN_ANGLE) * 1.15;
+        updateUI(scrub.startAngle + deltaDeg);
+      });
+
+      function endScrub(ev) {
+        if (scrub && ev.pointerId === scrub.id) scrub = null;
+      }
+      canvas.addEventListener("pointerup", endScrub);
+      canvas.addEventListener("pointercancel", endScrub);
+
+      updateUI(angle);
+      instances.push(function () {
+        updateUI(angle);
+      });
+    });
+
+    if (instances.length && typeof MutationObserver === "function") {
+      var observer = new MutationObserver(function () {
+        instances.forEach(function (fn) {
+          fn();
+        });
+      });
+      observer.observe(document.documentElement, {
+        attributes: true,
+        attributeFilter: ["data-theme"],
+      });
+    }
+  }
+
   initTheme();
   initCopyButtons();
   initNotesFilter();
@@ -574,4 +648,5 @@ import {
   initLightbox();
   initSoundtracks();
   initFolioEarsDemo();
+  initRakingLightStudies();
 })();
