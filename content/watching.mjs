@@ -97,7 +97,8 @@ export const WATCHING = [
     soundtrack: {
       title: "何以爱情",
       artist: "钟汉良",
-      note: "片尾曲",
+      note: "片尾曲 · 30s 试听",
+      previewUrl: "https://audio-ssl.itunes.apple.com/itunes-assets/AudioPreview211/v4/d7/40/6f/d7406f3f-e0ec-7688-2efa-8b3f7992cd4c/mzaf_1322693401863097182.plus.aac.p.m4a",
       externalUrl: "https://music.apple.com/us/album/%E4%BD%95%E4%BB%A5%E6%84%9B%E6%83%85/956770054?i=956770062&uo=4",
       externalLabel: "完整版",
     },
