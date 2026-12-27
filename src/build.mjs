@@ -15,6 +15,7 @@ import { fileURLToPath } from "node:url";
 
 import { SITE } from "../content/site.mjs";
 import { WORKS } from "../content/works.mjs";
+import { WATCHING } from "../content/watching.mjs";
 import {
   escapeHtml,
   estimateReadingMinutes,
@@ -27,6 +28,7 @@ import {
   renderHomePage,
   renderLayout,
   renderNotesPage,
+  renderWatchingPage,
   renderWorksPage,
 } from "./lib/templates.mjs";
 
@@ -73,7 +75,7 @@ export function loadNotes() {
   return notes;
 }
 
-function buildLlmsTxt(site, works, notes) {
+function buildLlmsTxt(site, works, notes, watching) {
   const base = site.siteUrl;
   const lines = [
     `# ${site.handle}`,
@@ -88,8 +90,9 @@ function buildLlmsTxt(site, works, notes) {
     `- Full plain-text context (no HTML noise): ${base}/llms-full.txt`,
     "",
     "## Core Pages",
-    `- [Home](${base}/): Overview, Now (${site.now.date}), Selected Works, and Latest Notes`,
+    `- [Home](${base}/): Overview, Now (${site.now.date}), Selected Works, Latest Notes, and Screen & Watching`,
     `- [Works](${base}/works/): Detailed stories, design principles, and architecture of 4 featured projects`,
+    `- [Watching](${base}/watching/): Personal screen notes on shows, performances, and memorable frames`,
     `- [Notes](${base}/notes/): Markdown-driven essays and craft notes`,
     `- [About](${base}/about/): Long-form self-introduction, Uses / Taste, and Open to topics`,
     "",
@@ -98,6 +101,11 @@ function buildLlmsTxt(site, works, notes) {
       const primaryHref = w.links[0]?.external ? w.links[0].href : `${base}${w.links[0]?.href}`;
       return `- [${w.name}](${primaryHref}): ${w.subtitle} — ${w.summary}`;
     }),
+    "",
+    "## Screen & Watching",
+    ...watching.map(
+      (item) => `- [${item.title}](${base}/watching/#${item.id}) (${item.year}): ${item.homeExcerpt}`,
+    ),
     "",
     "## Notes & Essays (Direct Markdown Sources)",
     ...notes.map(
@@ -113,7 +121,7 @@ function buildLlmsTxt(site, works, notes) {
   return lines.join("\n");
 }
 
-function buildLlmsFullTxt(site, works, notes) {
+function buildLlmsFullTxt(site, works, notes, watching) {
   const base = site.siteUrl;
   const sections = [
     `# ${site.handle} — Complete Public Profile, Works & Writing`,
@@ -176,7 +184,18 @@ function buildLlmsFullTxt(site, works, notes) {
     "",
     "---",
     "",
-    "## 6. Full Articles & Craft Notes",
+    "## 6. Screen & Watching",
+    "",
+    ...watching.flatMap((item) => [
+      `### ${item.num} · ${item.title}`,
+      `- Category: ${item.meta} | Year: ${item.year}`,
+      `- Web URL: ${base}/watching/#${item.id}`,
+      "",
+      ...item.paragraphs.map((p) => `${p}\n`),
+    ]),
+    "---",
+    "",
+    "## 7. Full Articles & Craft Notes",
     "",
     ...notes.flatMap((n) => [
       `### ${n.title}`,
@@ -245,6 +264,7 @@ function buildSitemapXml(site, notes) {
   const urls = [
     { loc: `${base}/`, lastmod: site.updatedIso },
     { loc: `${base}/works/`, lastmod: site.updatedIso },
+    { loc: `${base}/watching/`, lastmod: site.updatedIso },
     { loc: `${base}/notes/`, lastmod: site.updatedIso },
     { loc: `${base}/about/`, lastmod: site.updatedIso },
     ...notes.map((n) => ({ loc: `${base}/notes/${n.slug}/`, lastmod: n.date })),
@@ -279,12 +299,9 @@ export function buildSite() {
   fs.rmSync(DIST_DIR, { recursive: true, force: true });
   fs.mkdirSync(DIST_DIR, { recursive: true });
 
-  // 1. Copy static assets
+  // 1. Copy static assets (recursively including src/assets/watching/)
   const outAssetsDir = path.join(DIST_DIR, "assets");
-  fs.mkdirSync(outAssetsDir, { recursive: true });
-  for (const file of fs.readdirSync(ASSETS_DIR)) {
-    fs.copyFileSync(path.join(ASSETS_DIR, file), path.join(outAssetsDir, file));
-  }
+  fs.cpSync(ASSETS_DIR, outAssetsDir, { recursive: true });
 
   // 2. Build HTML pages
   writeOut(
@@ -296,7 +313,7 @@ export function buildSite() {
       description: SITE.description,
       canonicalPath: "/",
       activeNav: "home",
-      contentHtml: renderHomePage({ site: SITE, works: WORKS, notes }),
+      contentHtml: renderHomePage({ site: SITE, works: WORKS, notes, watching: WATCHING }),
     }),
   );
 
@@ -310,6 +327,19 @@ export function buildSite() {
       canonicalPath: "/works/",
       activeNav: "works",
       contentHtml: renderWorksPage({ works: WORKS }),
+    }),
+  );
+
+  writeOut(
+    "watching/index.html",
+    renderLayout({
+      site: SITE,
+      works: WORKS,
+      pageTitle: `观影 · ${SITE.handle}`,
+      description: "zjh 的近期观影与荧幕手记：《喜人奇妙夜》第三季、《紫色大丽花》×《倚天屠龙记》与重温《何以笙箫默》。",
+      canonicalPath: "/watching/",
+      activeNav: "watching",
+      contentHtml: renderWatchingPage({ watching: WATCHING }),
     }),
   );
 
@@ -377,8 +407,8 @@ export function buildSite() {
   });
 
   // 4. Build AI-Native artifacts & web metadata
-  writeOut("llms.txt", buildLlmsTxt(SITE, WORKS, notes));
-  writeOut("llms-full.txt", buildLlmsFullTxt(SITE, WORKS, notes));
+  writeOut("llms.txt", buildLlmsTxt(SITE, WORKS, notes, WATCHING));
+  writeOut("llms-full.txt", buildLlmsFullTxt(SITE, WORKS, notes, WATCHING));
   writeOut("rss.xml", buildRssXml(SITE, notes));
   writeOut("sitemap.xml", buildSitemapXml(SITE, notes));
   writeOut(
@@ -395,7 +425,7 @@ export function buildSite() {
 
   const elapsed = Date.now() - startedAt;
   console.log(
-    `[BUILD OK] Generated ${notes.length} notes, 4 top-level pages, /llms.txt, /llms-full.txt, /rss.xml in ${elapsed}ms -> dist/`,
+    `[BUILD OK] Generated ${notes.length} notes, ${WATCHING.length} watching entries, 5 top-level pages, /llms.txt, /llms-full.txt, /rss.xml in ${elapsed}ms -> dist/`,
   );
   return { notesCount: notes.length, elapsed };
 }

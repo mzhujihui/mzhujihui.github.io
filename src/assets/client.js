@@ -153,7 +153,47 @@
     });
   }
 
+  function initLightbox() {
+    var dialog = document.getElementById("watch-lightbox");
+    if (!dialog || typeof dialog.showModal !== "function") return;
+    var stageEl = document.getElementById("lightbox-stage");
+    var capEl = document.getElementById("lightbox-caption");
+    var closeBtn = document.getElementById("lightbox-close");
+
+    function clearStage() {
+      if (stageEl) stageEl.innerHTML = "";
+    }
+
+    document.querySelectorAll("[data-lightbox-src]").forEach(function (trigger) {
+      trigger.addEventListener("click", function () {
+        var src = trigger.getAttribute("data-lightbox-src");
+        var alt = trigger.getAttribute("data-lightbox-alt") || "";
+        var cap = trigger.getAttribute("data-lightbox-caption") || "";
+        if (!src || !stageEl) return;
+        clearStage();
+        var img = document.createElement("img");
+        img.className = "lightbox-img";
+        img.src = src;
+        img.alt = alt;
+        stageEl.appendChild(img);
+        if (capEl) capEl.textContent = cap;
+        dialog.showModal();
+      });
+    });
+
+    if (closeBtn) {
+      closeBtn.addEventListener("click", function () {
+        dialog.close();
+      });
+    }
+    dialog.addEventListener("close", clearStage);
+    dialog.addEventListener("click", function (ev) {
+      if (ev.target === dialog) dialog.close();
+    });
+  }
+
   initTheme();
   initCopyButtons();
   initNotesFilter();
+  initLightbox();
 })();

@@ -3,6 +3,7 @@ import { escapeHtml, renderInline } from "./markdown.mjs";
 const NAV_ITEMS = [
   { id: "home", label: "首页", href: "/" },
   { id: "works", label: "作品", href: "/works/" },
+  { id: "watching", label: "观影", href: "/watching/" },
   { id: "notes", label: "日志", href: "/notes/" },
   { id: "about", label: "关于", href: "/about/" },
 ];
@@ -304,7 +305,7 @@ function renderNoteRow(note) {
   </a>`;
 }
 
-export function renderHomePage({ site, works, notes }) {
+export function renderHomePage({ site, works, notes, watching = [] }) {
   const nowItemsHtml = site.now.items
     .map(
       (item) => `
@@ -323,6 +324,29 @@ export function renderHomePage({ site, works, notes }) {
     .join("");
 
   const notesHtml = notes.map(renderNoteRow).join("");
+
+  const screenHtml = watching
+    .map(
+      (item) => `
+      <a class="screen-card" href="/watching/#${escapeHtml(item.id)}">
+        <figure class="screen-thumb">
+          <img
+            src="${escapeHtml(item.homeImage)}"
+            alt="${escapeHtml(item.homeImageAlt)}"
+            loading="lazy"
+            style="object-position: ${escapeHtml(item.homeImagePos || "50% 25%")};"
+          />
+        </figure>
+        <div class="screen-meta">
+          <span class="work-num">${escapeHtml(item.num)}</span>
+          <span>${escapeHtml(item.category)}</span>
+          <span class="mono">${escapeHtml(item.year)}</span>
+        </div>
+        <h3 class="screen-title">${escapeHtml(item.shortTitle)}</h3>
+        <p class="screen-excerpt">${escapeHtml(item.homeExcerpt)}</p>
+      </a>`,
+    )
+    .join("");
 
   return `
   <section class="hero" aria-label="个人定位与导语">
@@ -402,6 +426,21 @@ export function renderHomePage({ site, works, notes }) {
     </div>
   </section>
 
+  <section class="section-block" aria-labelledby="screen-heading">
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-index">04</span>
+        <h2 class="section-title" id="screen-heading">近期观影</h2>
+        <span class="section-meta">SCREEN</span>
+      </div>
+      <a class="section-more" href="/watching/">全部观影 →</a>
+    </div>
+
+    <div class="screen-grid">
+      ${screenHtml}
+    </div>
+  </section>
+
   <section class="ai-strip" aria-label="AI 时代双栖阅读入口">
     <div class="ai-strip-copy">
       <span class="ai-strip-kicker">AI READING</span>
@@ -475,6 +514,91 @@ export function renderWorksPage({ works }) {
   <section class="work-detail-list" aria-label="全部精选作品详情">
     ${itemsHtml}
   </section>
+  `;
+}
+
+export function renderWatchingPage({ watching }) {
+  const entriesHtml = watching
+    .map((entry) => {
+      const framesHtml = entry.frames
+        .map(
+          (frame) => `
+          <figure class="watch-frame">
+            <button
+              type="button"
+              class="watch-frame-trigger"
+              data-lightbox-src="${escapeHtml(frame.src)}"
+              data-lightbox-alt="${escapeHtml(frame.alt)}"
+              data-lightbox-caption="${escapeHtml(`${frame.fig} · ${frame.caption}`)}"
+              aria-label="查看大图：${escapeHtml(frame.caption)}"
+            >
+              <img
+                src="${escapeHtml(frame.src)}"
+                width="${frame.width}"
+                height="${frame.height}"
+                alt="${escapeHtml(frame.alt)}"
+                loading="${entry.num === "01" ? "eager" : "lazy"}"
+                style="object-position: ${escapeHtml(frame.pos || "50% 25%")};"
+              />
+            </button>
+            <figcaption class="watch-caption">
+              <span class="watch-fig">${escapeHtml(frame.fig)}</span>
+              <span class="watch-cap-text">${escapeHtml(frame.caption)}</span>
+              <span class="watch-cap-note">${escapeHtml(frame.note)}</span>
+            </figcaption>
+          </figure>`,
+        )
+        .join("");
+
+      const paragraphsHtml = entry.paragraphs
+        .map((p) => `<p>${escapeHtml(p)}</p>`)
+        .join("");
+
+      return `
+      <article class="watch-entry" id="${escapeHtml(entry.id)}">
+        <header class="watch-entry-head">
+          <div class="work-meta-row">
+            <span class="work-num">${escapeHtml(entry.num)}</span>
+            <span class="work-caption">${escapeHtml(entry.meta)}</span>
+            <span class="work-caption mono">${escapeHtml(entry.year)}</span>
+          </div>
+          <h2 class="watch-entry-title">${escapeHtml(entry.title).replace(/《[^》]+》/g, (m) => `<span class="nowrap">${m}</span>`)}</h2>
+          <p class="watch-entry-sub">${escapeHtml(entry.subtitle)}</p>
+        </header>
+
+        <div class="watch-frames watch-frames-${escapeHtml(entry.layout)}">
+          ${framesHtml}
+        </div>
+
+        <div class="watch-essay">
+          ${paragraphsHtml}
+        </div>
+      </article>`;
+    })
+    .join("");
+
+  return `
+  <header class="page-header">
+    <span class="page-kicker">SCREEN & WATCHING · 01–03</span>
+    <h1 class="page-title">观影与荧幕手记</h1>
+    <p class="page-desc">
+      不写打分影评，也不追热搜榜单。只是把最近在屏幕前停下来多看两眼的舞台、角色和旧片镜头存成一页接触印样，顺手记下当时真实的感受。
+    </p>
+  </header>
+
+  <section class="watch-list" aria-label="观影与荧幕手记列表">
+    ${entriesHtml}
+  </section>
+
+  <dialog class="lightbox" id="watch-lightbox" aria-label="剧照大图预览">
+    <div class="lightbox-inner">
+      <div class="lightbox-bar">
+        <span class="lightbox-caption" id="lightbox-caption"></span>
+        <button type="button" class="lightbox-close" id="lightbox-close" aria-label="关闭预览">关闭 · ESC</button>
+      </div>
+      <div class="lightbox-stage" id="lightbox-stage"></div>
+    </div>
+  </dialog>
   `;
 }
 

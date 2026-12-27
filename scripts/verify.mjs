@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 
 import { DIST_DIR, loadNotes } from "../src/build.mjs";
 import { WORKS } from "../content/works.mjs";
+import { WATCHING } from "../content/watching.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const errors = [];
@@ -55,9 +56,18 @@ function main() {
   const notes = loadNotes();
 
   // 1. Required files check
+  const watchingImages = [
+    ...new Set(
+      WATCHING.flatMap((w) => [w.homeImage, ...w.frames.map((f) => f.src)]).map((p) =>
+        p.replace(/^\/+/, ""),
+      ),
+    ),
+  ];
+
   const requiredFiles = [
     "index.html",
     "works/index.html",
+    "watching/index.html",
     "notes/index.html",
     "about/index.html",
     "assets/styles.css",
@@ -69,11 +79,16 @@ function main() {
     "sitemap.xml",
     "robots.txt",
     ".nojekyll",
+    ...watchingImages,
     ...notes.flatMap((n) => [`notes/${n.slug}/index.html`, `notes/${n.slug}.md`]),
   ];
 
   for (const rel of requiredFiles) {
-    assert(fs.existsSync(path.join(DIST_DIR, rel)), `Missing required build artifact: ${rel}`);
+    const fullPath = path.join(DIST_DIR, rel);
+    assert(fs.existsSync(fullPath), `Missing required build artifact: ${rel}`);
+    if (rel.startsWith("assets/watching/") && fs.existsSync(fullPath)) {
+      assert(fs.statSync(fullPath).size > 10000, `Watching image too small or empty: ${rel}`);
+    }
   }
 
   // 2. Scan all HTML files for broken internal links & valid JSON-LD
@@ -130,6 +145,15 @@ function main() {
     assert(llmsFull.includes(note.title), `llms-full.txt missing article title: ${note.title}`);
   }
 
+  assert(llmsTxt.includes("/watching/"), "llms.txt missing /watching/ link");
+  assert(llmsFull.includes("## 6. Screen & Watching"), "llms-full.txt missing Screen & Watching section");
+  const sitemapXml = fs.readFileSync(path.join(DIST_DIR, "sitemap.xml"), "utf8");
+  assert(sitemapXml.includes("/watching/</loc>"), "sitemap.xml missing /watching/ URL");
+  for (const item of WATCHING) {
+    assert(llmsTxt.includes(item.title), `llms.txt missing watching entry: ${item.title}`);
+    assert(llmsFull.includes(item.title), `llms-full.txt missing watching entry: ${item.title}`);
+  }
+
   if (errors.length > 0) {
     console.error(`[VERIFY FAILED] ${errors.length} issue(s) found:`);
     for (const e of errors) console.error(" -", e);
@@ -137,7 +161,7 @@ function main() {
   }
 
   console.log(
-    `[VERIFY OK] ${htmlFiles.length} HTML pages, ${notes.length} .md mirrors, /llms.txt, /llms-full.txt, /rss.xml verified with 0 broken links.`,
+    `[VERIFY OK] ${htmlFiles.length} HTML pages, ${watchingImages.length} watching stills, ${notes.length} .md mirrors, /llms.txt, /llms-full.txt, /rss.xml verified with 0 broken links.`,
   );
 }
 
