@@ -1,0 +1,17 @@
+{
+  "name": "mzhujihui-github-io",
+  "version": "1.0.0",
+  "private": true,
+  "description": "zjh 的 AI 时代个人主页母舰 — 既给人看，也给 AI 读的纯静态独立站",
+  "type": "module",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "build": "node src/build.mjs",
+    "preview": "node scripts/preview.mjs",
+    "test": "node --test scripts/markdown.test.mjs",
+    "verify": "node scripts/verify.mjs",
+    "check": "npm run build && npm run test && npm run verify"
+  }
+}
