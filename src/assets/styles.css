@@ -873,6 +873,73 @@ button {
   .soundtrack-progress { gap: 8px; }
 }
 
+/* 数字作品收藏 */
+.collection-list {
+  display: grid;
+  gap: 32px;
+  padding-top: 36px;
+}
+.collection-card {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 48em;
+}
+.collection-card + .collection-card {
+  padding-top: 32px;
+  border-top: 1px solid var(--rule);
+}
+.collection-title {
+  margin-top: 4px;
+  font: 600 clamp(22px, 2.4vw, 30px)/1.36 var(--serif);
+  letter-spacing: -.02em;
+}
+.collection-sub,
+.collection-entry-sub {
+  font: 15px/1.6 var(--serif);
+  color: var(--muted);
+}
+.collection-summary {
+  font-size: 15.5px;
+  line-height: 1.9;
+  color: var(--body);
+  text-wrap: pretty;
+}
+.collection-entry {
+  border-top: 1px solid var(--keyline);
+  padding-top: 40px;
+  scroll-margin-top: 24px;
+}
+.collection-entry + .collection-entry {
+  margin-top: var(--space);
+}
+.collection-entry-title {
+  margin: 14px 0 6px;
+  font: 600 clamp(26px, 3.2vw, 36px)/1.32 var(--serif);
+  letter-spacing: -.02em;
+}
+.collection-creator-link {
+  color: var(--ink);
+  text-decoration: underline;
+  text-decoration-color: var(--keyline);
+  text-underline-offset: .32em;
+}
+.collection-creator-link:hover {
+  text-decoration-color: var(--copper);
+}
+.collection-essay {
+  margin-top: 24px;
+  max-width: 44em;
+  font-size: 16px;
+  line-height: 1.95;
+}
+.collection-essay p + p {
+  margin-top: 1.15em;
+}
+.collection-entry-links {
+  margin-top: 24px;
+}
+
 /* 剧照轻灯箱 */
 .lightbox {
   padding: 0;

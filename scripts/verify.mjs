@@ -13,6 +13,7 @@ import { fileURLToPath } from "node:url";
 import { DIST_DIR, loadNotes } from "../src/build.mjs";
 import { WORKS } from "../content/works.mjs";
 import { WATCHING } from "../content/watching.mjs";
+import { COLLECTION } from "../content/collection.mjs";
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const errors = [];
@@ -93,6 +94,7 @@ function main() {
     "index.html",
     "works/index.html",
     "watching/index.html",
+    ...(COLLECTION.length ? ["collection/index.html"] : []),
     "notes/index.html",
     "about/index.html",
     "assets/styles.css",
@@ -181,6 +183,14 @@ function main() {
   for (const item of WATCHING) {
     assert(llmsTxt.includes(item.title), `llms.txt missing watching entry: ${item.title}`);
     assert(llmsFull.includes(item.title), `llms-full.txt missing watching entry: ${item.title}`);
+  }
+  if (COLLECTION.length > 0) {
+    assert(llmsTxt.includes("/collection/"), "llms.txt missing /collection/ link");
+    assert(sitemapXml.includes("/collection/</loc>"), "sitemap.xml missing /collection/ URL");
+    for (const item of COLLECTION) {
+      assert(llmsTxt.includes(item.title), `llms.txt missing collection entry: ${item.title}`);
+      assert(llmsFull.includes(item.creator), `llms-full.txt missing collection creator: ${item.creator}`);
+    }
   }
 
   if (errors.length > 0) {

@@ -4,6 +4,7 @@ const NAV_ITEMS = [
   { id: "home", label: "首页", href: "/" },
   { id: "works", label: "作品", href: "/works/" },
   { id: "watching", label: "观影", href: "/watching/" },
+  { id: "collection", label: "收藏", href: "/collection/" },
   { id: "notes", label: "日志", href: "/notes/" },
   { id: "about", label: "关于", href: "/about/" },
 ];
@@ -374,7 +375,7 @@ function renderNoteRow(note) {
   </a>`;
 }
 
-export function renderHomePage({ site, works, notes, watching = [] }) {
+export function renderHomePage({ site, works, notes, watching = [], collection = [] }) {
   const nowItemsHtml = site.now.items
     .map(
       (item) => `
@@ -415,6 +416,29 @@ export function renderHomePage({ site, works, notes, watching = [] }) {
         <p class="screen-excerpt">${escapeHtml(item.homeExcerpt)}</p>
       </a>`,
     )
+    .join("");
+
+  const collectionHtml = collection
+    .map((item) => {
+      const linksHtml = [
+        ...(item.links || []).map((l) => renderLinkButton({ ...l, primary: false })),
+        renderLinkButton({ label: "收藏细读", href: `/collection/#${item.id}`, external: false }),
+      ].join("");
+
+      return `
+      <article class="collection-card">
+        <div class="work-meta-row">
+          <span class="work-num">${escapeHtml(item.num)}</span>
+          <span class="work-caption">原作 · ${escapeHtml(item.creator)}</span>
+          <span class="work-caption">${escapeHtml(item.medium)}</span>
+          <span class="work-caption mono">${escapeHtml(item.year)}</span>
+        </div>
+        <h3 class="collection-title">${escapeHtml(item.headline)}</h3>
+        <p class="collection-sub">${escapeHtml(item.title)}</p>
+        <p class="collection-summary">${escapeHtml(item.summary)}</p>
+        <div class="work-links">${linksHtml}</div>
+      </article>`;
+    })
     .join("");
 
   return `
@@ -509,6 +533,25 @@ export function renderHomePage({ site, works, notes, watching = [] }) {
       ${screenHtml}
     </div>
   </section>
+
+  ${
+    collection.length
+      ? `<section class="section-block" aria-labelledby="collection-heading">
+    <div class="section-head">
+      <div class="section-title-group">
+        <span class="section-index">05</span>
+        <h2 class="section-title" id="collection-heading">数字作品收藏</h2>
+        <span class="section-meta">COLLECTION</span>
+      </div>
+      <a class="section-more" href="/collection/">全部收藏 →</a>
+    </div>
+
+    <div class="collection-list">
+      ${collectionHtml}
+    </div>
+  </section>`
+      : ""
+  }
 
   <section class="ai-strip" aria-label="AI 时代双栖阅读入口">
     <div class="ai-strip-copy">
@@ -699,6 +742,52 @@ export function renderWatchingPage({ watching }) {
       <div class="lightbox-stage" id="lightbox-stage"></div>
     </div>
   </dialog>
+  `;
+}
+
+export function renderCollectionPage({ collection = [] }) {
+  const entriesHtml = collection
+    .map((item) => {
+      const paragraphsHtml = (item.paragraphs || []).map((p) => `<p>${escapeHtml(p)}</p>`).join("");
+      const linksHtml = (item.links || []).map((l) => renderLinkButton(l)).join("");
+      const creatorHtml = item.creatorUrl
+        ? `<a class="collection-creator-link" href="${escapeHtml(item.creatorUrl)}" target="_blank" rel="noopener noreferrer">${escapeHtml(item.creator)}${item.creatorHandle ? ` (${escapeHtml(item.creatorHandle)})` : ""}</a>`
+        : escapeHtml(item.creator);
+
+      return `
+      <article class="collection-entry" id="${escapeHtml(item.id)}">
+        <header class="collection-entry-head">
+          <div class="work-meta-row">
+            <span class="work-num">${escapeHtml(item.num)}</span>
+            <span class="work-caption">原作：${creatorHtml}</span>
+            <span class="work-caption">${escapeHtml(item.medium)}</span>
+            <span class="work-caption mono">${escapeHtml(item.year)}</span>
+          </div>
+          <h2 class="collection-entry-title">${escapeHtml(item.headline)}</h2>
+          <p class="collection-entry-sub">${escapeHtml(item.title)}</p>
+        </header>
+        <div class="collection-essay">
+          ${paragraphsHtml}
+        </div>
+        <div class="work-links collection-entry-links">
+          ${linksHtml}
+        </div>
+      </article>`;
+    })
+    .join("");
+
+  return `
+  <header class="page-header">
+    <span class="page-kicker">COLLECTION · DIGITAL CRAFT</span>
+    <h1 class="page-title">优秀数字作品收藏</h1>
+    <p class="page-desc">
+      顺手记下那些在细节、克制或手感上让我多停几秒的他人作品。只写具体观察，明确署名并直连原作，不搬运他人素材。
+    </p>
+  </header>
+
+  <section class="collection-detail-list" aria-label="数字作品收藏列表">
+    ${entriesHtml}
+  </section>
   `;
 }
 

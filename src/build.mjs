@@ -17,6 +17,7 @@ import { fileURLToPath } from "node:url";
 import { SITE } from "../content/site.mjs";
 import { WORKS } from "../content/works.mjs";
 import { WATCHING } from "../content/watching.mjs";
+import { COLLECTION } from "../content/collection.mjs";
 import {
   escapeHtml,
   estimateReadingMinutes,
@@ -26,6 +27,7 @@ import {
 import {
   renderAboutPage,
   renderArticlePage,
+  renderCollectionPage,
   renderHomePage,
   renderLayout,
   renderNotesPage,
@@ -84,7 +86,7 @@ export function loadNotes() {
   return notes;
 }
 
-function buildLlmsTxt(site, works, notes, watching) {
+function buildLlmsTxt(site, works, notes, watching, collection = []) {
   const base = site.siteUrl;
   const lines = [
     `# ${site.handle}`,
@@ -99,9 +101,12 @@ function buildLlmsTxt(site, works, notes, watching) {
     `- Full plain-text context (no HTML noise): ${base}/llms-full.txt`,
     "",
     "## Core Pages",
-    `- [Home](${base}/): Overview, Now (${site.now.date}), Selected Works, Latest Notes, and Screen & Watching`,
-    `- [Works](${base}/works/): Detailed stories, design principles, and architecture of 4 featured projects`,
+    `- [Home](${base}/): Overview, Now (${site.now.date}), Selected Works, Latest Notes, Screen & Watching, and Digital Craft Collection`,
+    `- [Works](${base}/works/): Detailed stories, design principles, and architecture of featured projects`,
     `- [Watching](${base}/watching/): Personal screen notes on shows, performances, and memorable frames`,
+    ...(collection.length
+      ? [`- [Collection](${base}/collection/): Curated notes on standout digital works by other makers`]
+      : []),
     `- [Notes](${base}/notes/): Markdown-driven essays and craft notes`,
     `- [About](${base}/about/): Long-form self-introduction, Uses / Taste, and Open to topics`,
     "",
@@ -115,6 +120,16 @@ function buildLlmsTxt(site, works, notes, watching) {
     ...watching.map(
       (item) => `- [${item.title}](${base}/watching/#${item.id}) (${item.year}): ${item.homeExcerpt}`,
     ),
+    ...(collection.length
+      ? [
+          "",
+          "## Digital Craft Collection",
+          ...collection.map(
+            (item) =>
+              `- [${item.title}](${base}/collection/#${item.id}) by ${item.creator} (${item.links[0]?.href || ""}): ${item.summary}`,
+          ),
+        ]
+      : []),
     "",
     "## Notes & Essays (Direct Markdown Sources)",
     ...notes.map(
@@ -130,7 +145,7 @@ function buildLlmsTxt(site, works, notes, watching) {
   return lines.join("\n");
 }
 
-function buildLlmsFullTxt(site, works, notes, watching) {
+function buildLlmsFullTxt(site, works, notes, watching, collection = []) {
   const base = site.siteUrl;
   const sections = [
     `# ${site.handle} — Complete Public Profile, Works & Writing`,
@@ -207,7 +222,23 @@ function buildLlmsFullTxt(site, works, notes, watching) {
     ]),
     "---",
     "",
-    "## 7. Full Articles & Craft Notes",
+    ...(collection.length
+      ? [
+          "## 7. Digital Craft Collection",
+          "",
+          ...collection.flatMap((item) => [
+            `### ${item.num} · ${item.title} — ${item.headline}`,
+            `- Creator: ${item.creator}${item.creatorHandle ? ` (${item.creatorHandle})` : ""} | Medium: ${item.medium} | Year: ${item.year}`,
+            `- Web URL: ${base}/collection/#${item.id}`,
+            `- Original Links: ${(item.links || []).map((l) => `${l.label} (${l.href})`).join(" | ")}`,
+            "",
+            ...(item.paragraphs || []).map((p) => `${p}\n`),
+          ]),
+          "---",
+          "",
+        ]
+      : []),
+    `## ${collection.length ? "8" : "7"}. Full Articles & Craft Notes`,
     "",
     ...notes.flatMap((n) => [
       `### ${n.title}`,
@@ -271,12 +302,13 @@ ${items}
 `;
 }
 
-function buildSitemapXml(site, notes) {
+function buildSitemapXml(site, notes, collection = []) {
   const base = site.siteUrl;
   const urls = [
     { loc: `${base}/`, lastmod: site.updatedIso },
     { loc: `${base}/works/`, lastmod: site.updatedIso },
     { loc: `${base}/watching/`, lastmod: site.updatedIso },
+    ...(collection.length ? [{ loc: `${base}/collection/`, lastmod: site.updatedIso }] : []),
     { loc: `${base}/notes/`, lastmod: site.updatedIso },
     { loc: `${base}/about/`, lastmod: site.updatedIso },
     ...notes.map((n) => ({ loc: `${base}/notes/${n.slug}/`, lastmod: n.date })),
@@ -340,7 +372,13 @@ export function buildSite() {
       canonicalPath: "/",
       activeNav: "home",
       assetVersions,
-      contentHtml: renderHomePage({ site: SITE, works: WORKS, notes, watching: WATCHING }),
+      contentHtml: renderHomePage({
+        site: SITE,
+        works: WORKS,
+        notes,
+        watching: WATCHING,
+        collection: COLLECTION,
+      }),
     }),
   );
 
@@ -371,6 +409,22 @@ export function buildSite() {
       contentHtml: renderWatchingPage({ watching: WATCHING }),
     }),
   );
+
+  if (COLLECTION.length > 0) {
+    writeOut(
+      "collection/index.html",
+      renderLayout({
+        site: SITE,
+        works: WORKS,
+        pageTitle: `收藏 · ${SITE.handle}`,
+        description: "zjh 收藏的优秀数字作品与具体观察：明确署名，直连原作。",
+        canonicalPath: "/collection/",
+        activeNav: "collection",
+        assetVersions,
+        contentHtml: renderCollectionPage({ collection: COLLECTION }),
+      }),
+    );
+  }
 
   writeOut(
     "notes/index.html",
@@ -439,10 +493,10 @@ export function buildSite() {
   });
 
   // 4. Build AI-Native artifacts & web metadata
-  writeOut("llms.txt", buildLlmsTxt(SITE, WORKS, notes, WATCHING));
-  writeOut("llms-full.txt", buildLlmsFullTxt(SITE, WORKS, notes, WATCHING));
+  writeOut("llms.txt", buildLlmsTxt(SITE, WORKS, notes, WATCHING, COLLECTION));
+  writeOut("llms-full.txt", buildLlmsFullTxt(SITE, WORKS, notes, WATCHING, COLLECTION));
   writeOut("rss.xml", buildRssXml(SITE, notes));
-  writeOut("sitemap.xml", buildSitemapXml(SITE, notes));
+  writeOut("sitemap.xml", buildSitemapXml(SITE, notes, COLLECTION));
   writeOut(
     "robots.txt",
     `User-agent: *\nAllow: /\n\nSitemap: ${SITE.siteUrl}/sitemap.xml\n`,
