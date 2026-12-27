@@ -145,7 +145,7 @@ export function renderLayout({
         </nav>
 
         <div class="topbar-tools">
-          <a class="tool" href="/llms.txt" title="面向 AI 助手的站内结构化速读索引">
+          <a class="tool topbar-llms" href="/llms.txt" title="面向 AI 助手的站内结构化速读索引">
             <span class="mono">llms.txt</span>
           </a>
           <button
@@ -158,6 +158,18 @@ export function renderLayout({
             <span class="theme-icon" id="theme-icon" aria-hidden="true"></span>
             <span class="tool-text" id="theme-label">暗房深色</span>
           </button>
+          <details class="nav-drawer">
+            <summary class="tool nav-drawer-btn" aria-label="展开全站导航与 AI 资料入口">菜单</summary>
+            <div class="nav-drawer-panel" role="navigation" aria-label="移动端全站导航">
+              <div class="nav-drawer-links">
+                ${navHtml}
+              </div>
+              <div class="nav-drawer-meta">
+                <a class="mono" href="/llms.txt">/llms.txt</a>
+                <a class="mono" href="/llms-full.txt">/llms-full.txt</a>
+              </div>
+            </div>
+          </details>
         </div>
       </header>
 
@@ -204,12 +216,14 @@ export function renderFolioShowcase(work, { isCover = false, isPinned = false } 
   return `
   <article class="${cls}" data-folio-ears data-home-kind="works" aria-labelledby="folio-showcase-title">
     <div class="folio-copy">
-      <div class="ed-eyebrow">
-        ${pinHtml}
-        <span>作品　/　${escapeHtml(sc.eyebrow)}</span>
+      <div class="folio-head">
+        <div class="ed-eyebrow">
+          ${pinHtml}
+          <span>作品　/　${escapeHtml(sc.eyebrow)}</span>
+        </div>
+        <${headingTag} class="folio-title-heading" id="folio-showcase-title">${escapeHtml(sc.title)}</${headingTag}>
+        <p class="folio-observation">${escapeHtml(sc.observation)}</p>
       </div>
-      <${headingTag} class="folio-title-heading" id="folio-showcase-title">${escapeHtml(sc.title)}</${headingTag}>
-      <p class="folio-observation">${escapeHtml(sc.observation)}</p>
 
       <div class="folio-controls">
         <div class="folio-mode-group" role="group" aria-label="对比两种避让范围">
@@ -217,7 +231,7 @@ export function renderFolioShowcase(work, { isCover = false, isPinned = false } 
           <button type="button" class="folio-mode-btn" data-folio-mode="ears" aria-pressed="true">连耳朵也留出来</button>
         </div>
         <p class="folio-status" data-folio-status aria-live="polite">
-          标题已落在飞起的双耳上方。试着把它拖向小狗的脸，或轻点照片任意位置。
+          标题让到了双耳上方，脸和飞起的耳尖都露了出来。
         </p>
       </div>
 
@@ -521,6 +535,7 @@ export function renderHomePage({ site, home }) {
   const filterBarHtml =
     categories.length >= 2
       ? `<div class="home-filter-bar" role="group" aria-label="按内容分类筛选首页">
+          <span class="home-filter-label">筛选</span>
           <div class="home-filter-tabs">
             <button type="button" class="filter-btn" data-home-filter="all" aria-pressed="true">全部</button>
             ${categories
@@ -530,7 +545,6 @@ export function renderHomePage({ site, home }) {
               )
               .join("")}
           </div>
-          <a class="section-more" href="/about/">关于与自述 →</a>
         </div>`
       : "";
 
@@ -829,7 +843,7 @@ export function renderCollectionPage({ collection = [] }) {
     <span class="page-kicker">COLLECTION · DIGITAL CRAFT</span>
     <h1 class="page-title">优秀数字作品收藏</h1>
     <p class="page-desc">
-      顺手记下那些在细节、克制或手感上让我多停几秒的他人作品。只写具体观察，明确署名并直连原作，不搬运他人素材。
+      顺手留存一些在细节、手感或克制上让我停下来多看两眼的数字作品，附上原作入口。
     </p>
   </header>
 
@@ -882,7 +896,7 @@ export function renderStudiesPage({ studies = [] }) {
     <span class="page-kicker">STUDIES · SMALL EXPERIMENTS</span>
     <h1 class="page-title">数字习作与摄影</h1>
     <p class="page-desc">
-      一些小而完整、可以独立放上台面也可以随时撤下的个人小习作与画面记录。
+      一些关于光线、纸张与界面的小习作，和随手留下的画面。
     </p>
   </header>
 

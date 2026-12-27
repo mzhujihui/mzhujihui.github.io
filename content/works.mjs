@@ -14,14 +14,14 @@ export const WORKS = [
       eyebrow: "零印 · 排版细节",
       title: "耳朵也要留出来。",
       observation:
-        "我喜欢这张样片，尤其是小金毛跑起来、两只耳朵刚好飞起的那一瞬。排版如果只顾着避开眼睛，标题还是会压住额头和耳尖；在零印里，我把飞起的双耳也算进主体安全区，让标题自动往留白里退一步。",
+        "我喜欢这张样片，尤其是小金毛跑起来、两只耳朵刚好飞起的那一瞬。标题不该压住额头和耳尖，该自己往留白里让一步。",
       photoSrc: "/assets/works/foliozero-pet.jpg",
       photoWidth: 864,
       photoHeight: 1152,
       photoAlt: "零印公开样片，一只小金毛在草地上迎面跑来，两只耳朵飞起",
       headlineText: "向你冲过来的那一秒",
-      sampleLabel: "零印样片演示 · 预置标注区域",
-      hint: "拖动标题或轻点照片试试",
+      sampleLabel: "零印样片演示 · 预置主体区",
+      hint: "拖动标题或轻点照片",
       links: [
         { label: "读造物手记", href: "/notes/foliozero-craft-notes/", external: false },
         { label: "技术细节与架构", href: "/works/#foliozero", external: false },

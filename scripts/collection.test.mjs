@@ -13,5 +13,6 @@ test("数字作品收藏包含 CatsJuice 的《翰墨》，署名清晰且不搬
   assert.match(html, /https:\/\/hanmo\.oooo\.so\//);
   assert.match(html, /https:\/\/x\.com\/cats_juice\/status\/2136359358569325033/);
   assert.match(html, /蘸墨/);
+  assert.doesNotMatch(html, /不搬运他人素材/, "收藏页面向读者，不应出现内部合规说明");
   assert.doesNotMatch(html, /<img\b|<video\b/i, "轻量收藏卡片不应搬运或直链他人图片视频素材");
 });

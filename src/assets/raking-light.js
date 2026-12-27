@@ -98,14 +98,14 @@ function sdSegment(px, py, ax, ay, bx, by) {
  *  - blind-debossed geometric frame, solar arc/ring, and minimal embossed seal strokes (zero ink)
  */
 export function samplePaperHeight(u, v) {
-  // 1. Subtle organic cotton paper fibers (slightly anisotropic horizontally like laid rag paper)
-  const grainFine = (smoothNoise(u * 130, v * 98) - 0.5) * 0.24;
-  const grainMid = (smoothNoise(u * 42, v * 36) - 0.5) * 0.18;
-  const laidLines = Math.sin(v * Math.PI * 52) * 0.025;
+  // 1. Ultra-fine archival cotton rag grain (silky paper texture, never harsh stucco)
+  const grainFine = (smoothNoise(u * 180, v * 135) - 0.5) * 0.085;
+  const grainMid = (smoothNoise(u * 56, v * 46) - 0.5) * 0.055;
+  const laidLines = Math.sin(v * Math.PI * 64) * 0.014;
 
   // 2. Soft vertical valley fold (like an open editorial folio)
   const foldDist = Math.abs(u - 0.5);
-  const fold = -0.78 * Math.exp(-Math.pow(foldDist / 0.026, 2));
+  const fold = -0.82 * Math.exp(-Math.pow(foldDist / 0.028, 2));
 
   // Aspect-corrected coordinates centered at (0, 0), x in [-0.667, 0.667], y in [-0.5, 0.5]
   const ax = (u - 0.5) * (4 / 3);

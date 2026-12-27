@@ -322,14 +322,7 @@ import {
         guideEl.style.width = (zone.w / CANVAS_WIDTH) * 100 + "%";
         guideEl.style.height = (zone.h / CANVAS_HEIGHT) * 100 + "%";
         if (guideTimer) clearTimeout(guideTimer);
-        if (show) {
-          guideEl.classList.add("is-visible");
-          guideTimer = setTimeout(function () {
-            guideEl.classList.remove("is-visible");
-          }, 1400);
-        } else {
-          guideEl.classList.remove("is-visible");
-        }
+        guideEl.classList.toggle("is-visible", Boolean(show));
       }
 
       function paint(cx, cy) {
@@ -347,26 +340,27 @@ import {
       function describe(res) {
         if (!statusEl) return;
         if (!res.avoided) {
-          statusEl.textContent = "这一处留得下标题。试着把它拖向小狗的脸，或点一下耳朵附近。";
+          statusEl.textContent = "这一处留得下标题，试着点一下小狗耳朵附近。";
           return;
         }
         if (mode === "ears") {
           if (res.directionId === "up" || res.directionId === "up-left" || res.directionId === "up-right") {
-            statusEl.textContent = "标题往留白处退了一步，脸和两边飞起的耳尖都完整露了出来。";
+            statusEl.textContent = "标题让到了双耳上方，脸和飞起的耳尖都露了出来。";
           } else {
-            statusEl.textContent = "标题避开面部与双耳，落在了画面下方的留白里。";
+            statusEl.textContent = "标题落到脸下方留白，面部和双耳都留在画面里。";
           }
         } else {
           if (res.directionId === "up" || res.directionId === "up-left" || res.directionId === "up-right") {
-            statusEl.textContent = "只避开眼睛时，字虽然没盖住眼珠，却压在了额头和飞起的耳朵上。";
+            statusEl.textContent = "只避开眼睛时，字压在了额头和飞起的耳朵上。";
           } else {
-            statusEl.textContent = "只避开眼睛时，标题落得太近，鼻子与嘴角仍被挡住。";
+            statusEl.textContent = "只避开眼睛时，标题落得太近，挡住了鼻子和嘴角。";
           }
         }
       }
 
-      function commit(cx, cy, announce, flashGuide) {
+      function commit(cx, cy, announce) {
         titleEl.classList.remove("is-dragging");
+        syncGuide(false);
         var sz = getTitleSize();
         var res = solveTitleAvoidance({
           centerX: cx,
@@ -377,7 +371,6 @@ import {
         });
         paint(res.center.x, res.center.y);
         if (announce) describe(res);
-        if (flashGuide && res.avoided) syncGuide(true);
       }
 
       function pointToCanvas(ev) {
