@@ -46,6 +46,23 @@ function internalTargetExists(href) {
   return false;
 }
 
+function validateFingerprintedAssets(html, relFile) {
+  const specs = [
+    { name: "styles.css", attrPattern: /href="(\/assets\/styles\.css(?:\?[^"]*)?)"/g, validPattern: /^\/assets\/styles\.css\?v=[0-9a-f]{8}$/ },
+    { name: "client.js", attrPattern: /src="(\/assets\/client\.js(?:\?[^"]*)?)"/g, validPattern: /^\/assets\/client\.js\?v=[0-9a-f]{8}$/ },
+  ];
+  for (const spec of specs) {
+    const matches = [...html.matchAll(spec.attrPattern)].map((m) => m[1]);
+    assert(matches.length > 0, `Missing ${spec.name} reference in ${relFile}`);
+    for (const ref of matches) {
+      assert(
+        spec.validPattern.test(ref),
+        `Unfingerprinted ${spec.name} reference in ${relFile}: ${ref} (expected ?v=<8-char hex>)`,
+      );
+    }
+  }
+}
+
 function main() {
   assert(fs.existsSync(DIST_DIR), "dist/ directory is missing");
   if (errors.length) {
@@ -99,6 +116,8 @@ function main() {
   for (const file of htmlFiles) {
     const relFile = path.relative(DIST_DIR, file);
     const html = fs.readFileSync(file, "utf8");
+
+    validateFingerprintedAssets(html, relFile);
 
     let match;
     while ((match = attrRegex.exec(html)) !== null) {

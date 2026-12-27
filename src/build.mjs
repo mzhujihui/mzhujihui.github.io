@@ -9,6 +9,7 @@
  * - Optional CNAME passthrough when root CNAME file exists
  */
 
+import crypto from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
@@ -40,6 +41,14 @@ const ASSETS_DIR = path.join(REPO_ROOT, "src/assets");
 
 function stripHtmlTags(str) {
   return String(str).replace(/<[^>]+>/g, "");
+}
+
+function hashFile(filePath) {
+  return crypto
+    .createHash("sha256")
+    .update(fs.readFileSync(filePath))
+    .digest("hex")
+    .slice(0, 8);
 }
 
 export function loadNotes() {
@@ -302,6 +311,9 @@ export function buildSite() {
   // 1. Copy static assets (recursively including src/assets/watching/)
   const outAssetsDir = path.join(DIST_DIR, "assets");
   fs.cpSync(ASSETS_DIR, outAssetsDir, { recursive: true });
+  const stylesVersion = hashFile(path.join(ASSETS_DIR, "styles.css"));
+  const clientVersion = hashFile(path.join(ASSETS_DIR, "client.js"));
+  const assetVersions = { styles: stylesVersion, client: clientVersion };
 
   // 2. Build HTML pages
   writeOut(
@@ -313,6 +325,7 @@ export function buildSite() {
       description: SITE.description,
       canonicalPath: "/",
       activeNav: "home",
+      assetVersions,
       contentHtml: renderHomePage({ site: SITE, works: WORKS, notes, watching: WATCHING }),
     }),
   );
@@ -326,6 +339,7 @@ export function buildSite() {
       description: "zjh 的精选开源造物与工程实践：零印 FolioZero、zjh-skills、dot-agents 与 AI-Native Delivery Loop。",
       canonicalPath: "/works/",
       activeNav: "works",
+      assetVersions,
       contentHtml: renderWorksPage({ works: WORKS }),
     }),
   );
@@ -339,6 +353,7 @@ export function buildSite() {
       description: "zjh 的近期观影与荧幕手记：《喜人奇妙夜》第三季、《紫色大丽花》×《倚天屠龙记》与重温《何以笙箫默》。",
       canonicalPath: "/watching/",
       activeNav: "watching",
+      assetVersions,
       contentHtml: renderWatchingPage({ watching: WATCHING }),
     }),
   );
@@ -352,6 +367,7 @@ export function buildSite() {
       description: "zjh 的公开思考、造物手记与工程方法论，支持网页阅读与纯 Markdown 原文访问。",
       canonicalPath: "/notes/",
       activeNav: "notes",
+      assetVersions,
       contentHtml: renderNotesPage({ notes }),
     }),
   );
@@ -365,6 +381,7 @@ export function buildSite() {
       description: "zjh 的长文本自我介绍、品味与工作流清单（Uses / Taste）以及合作交流意愿。",
       canonicalPath: "/about/",
       activeNav: "about",
+      assetVersions,
       contentHtml: renderAboutPage({ site: SITE }),
     }),
   );
@@ -397,6 +414,7 @@ export function buildSite() {
         description: note.summary,
         canonicalPath: `/notes/${note.slug}/`,
         activeNav: "notes",
+        assetVersions,
         contentHtml: renderArticlePage({ site: SITE, note, prevNote, nextNote }),
         extraHead: `<link rel="alternate" type="text/markdown" title="Markdown Source" href="/notes/${escapeHtml(note.slug)}.md" />`,
         extraJsonLd: articleLd,

@@ -32,6 +32,7 @@
 }
 
 *, *::before, *::after { box-sizing: border-box; }
+img, picture, svg, video { max-width: 100%; height: auto; }
 body, h1, h2, h3, p, ul, ol, figure { margin: 0; }
 body {
   background-color: var(--paper);
@@ -509,6 +510,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 12px;
+  min-width: 0;
 }
 .screen-thumb {
   overflow: hidden;
@@ -582,6 +584,7 @@ button {
   display: flex;
   flex-direction: column;
   gap: 10px;
+  min-width: 0;
 }
 .watch-frame-trigger {
   display: block;
@@ -694,7 +697,7 @@ button {
   .hero { grid-template-columns: 56% 1fr; gap: 20px 5%; }
   .print { grid-row: 1 / 4; }
   .hero-actions { grid-column: 1 / -1; }
-  .works-grid, .work-detail-grid, .about-grid, .screen-grid { grid-template-columns: 1fr; gap: 32px; }
+  .works-grid, .work-detail-grid, .about-grid, .screen-grid { grid-template-columns: minmax(0, 1fr); gap: 32px; }
   .work-card-featured, .work-card-wide { grid-template-columns: minmax(0, 1fr) 43%; }
   .work-card-featured .work-title, .work-detail-title { font-size: 35px; }
   .plate-title { font-size: 24px; }
@@ -732,7 +735,7 @@ button {
   .now-panel, .works-grid, .about-grid, .screen-grid { padding-top: 26px; }
   .watch-entry { padding-top: 30px; }
   .watch-frames { margin-top: 22px; gap: 20px; }
-  .watch-frames-diptych-wide { grid-template-columns: 1fr; }
+  .watch-frames-diptych-wide { grid-template-columns: minmax(0, 1fr); }
   .watch-frames-diptych-portrait { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
   .watch-frames-diptych-portrait .watch-cap-note { display: none; }
   .watch-essay { margin-top: 20px; font-size: 15px; }

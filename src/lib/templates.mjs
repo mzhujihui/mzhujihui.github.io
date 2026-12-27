@@ -65,9 +65,16 @@ export function renderLayout({
   canonicalPath,
   activeNav,
   contentHtml,
+  assetVersions = {},
   extraHead = "",
   extraJsonLd = null,
 }) {
+  const stylesHref = assetVersions.styles
+    ? `/assets/styles.css?v=${escapeHtml(assetVersions.styles)}`
+    : "/assets/styles.css";
+  const clientSrc = assetVersions.client
+    ? `/assets/client.js?v=${escapeHtml(assetVersions.client)}`
+    : "/assets/client.js";
   const canonicalUrl = `${site.siteUrl}${canonicalPath}`;
   const personLd = buildPersonJsonLd(site, works);
   const jsonLdScripts = [personLd, ...(extraJsonLd ? [extraJsonLd] : [])]
@@ -121,7 +128,7 @@ export function renderLayout({
         }
       })();
     </script>
-    <link rel="stylesheet" href="/assets/styles.css" />
+    <link rel="stylesheet" href="${stylesHref}" />
   </head>
   <body>
     <div class="site-shell">
@@ -176,7 +183,7 @@ export function renderLayout({
 
     <script type="text/plain" id="ai-copy-payload">${aiPayload}</script>
     <div class="toast" id="site-toast" role="status" aria-live="polite"></div>
-    <script src="/assets/client.js" defer></script>
+    <script src="${clientSrc}" defer></script>
   </body>
 </html>
 `;
