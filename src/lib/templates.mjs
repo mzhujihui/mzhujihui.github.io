@@ -1,6 +1,6 @@
 import { escapeHtml, renderInline } from "./markdown.mjs";
 
-const NAV_ITEMS = [
+const DEFAULT_NAV_ITEMS = [
   { id: "home", label: "首页", href: "/" },
   { id: "works", label: "作品", href: "/works/" },
   { id: "watching", label: "观影", href: "/watching/" },
@@ -60,7 +60,8 @@ function renderLinkButton(link, sizeClass = "btn-sm") {
 
 export function renderLayout({
   site,
-  works,
+  works = [],
+  navItems = DEFAULT_NAV_ITEMS,
   pageTitle,
   description,
   canonicalPath,
@@ -85,7 +86,7 @@ export function renderLayout({
     )
     .join("\n    ");
 
-  const navHtml = NAV_ITEMS.map((item) => {
+  const navHtml = navItems.map((item) => {
     const current = item.id === activeNav ? ` aria-current="page"` : "";
     return `<a class="nav-link" href="${item.href}"${current}>${item.label}</a>`;
   }).join("");
@@ -190,21 +191,24 @@ export function renderLayout({
 `;
 }
 
-export function renderFolioShowcase(work) {
+export function renderFolioShowcase(work, { isCover = false, isPinned = false } = {}) {
   const sc = work?.homeShowcase;
   if (!sc || sc.kind !== "foliozero-ears") return "";
   const linksHtml = (sc.links || work.links || [])
     .map((l) => renderLinkButton({ ...l, primary: false }))
     .join("");
+  const pinHtml = isPinned ? `<em class="ed-pin">置顶</em>` : "";
+  const headingTag = isCover ? "h2" : "h3";
+  const cls = isCover ? "folio-showcase ed-cover ed-has-media" : "folio-showcase";
 
   return `
-  <article class="folio-showcase" data-folio-ears aria-labelledby="folio-showcase-title">
+  <article class="${cls}" data-folio-ears data-home-kind="works" aria-labelledby="folio-showcase-title">
     <div class="folio-copy">
-      <div class="work-meta-row">
-        <span class="work-num">${escapeHtml(work.num)}</span>
-        <span class="work-caption">${escapeHtml(sc.eyebrow)}</span>
+      <div class="ed-eyebrow">
+        ${pinHtml}
+        <span>作品　/　${escapeHtml(sc.eyebrow)}</span>
       </div>
-      <h3 class="folio-title-heading" id="folio-showcase-title">${escapeHtml(sc.title)}</h3>
+      <${headingTag} class="folio-title-heading" id="folio-showcase-title">${escapeHtml(sc.title)}</${headingTag}>
       <p class="folio-observation">${escapeHtml(sc.observation)}</p>
 
       <div class="folio-controls">
@@ -375,190 +379,187 @@ function renderNoteRow(note) {
   </a>`;
 }
 
-export function renderHomePage({ site, works, notes, watching = [], collection = [] }) {
-  const nowItemsHtml = site.now.items
-    .map(
-      (item) => `
-      <li class="now-item">
-        <span class="now-item-title">
-          <span class="now-item-num">${escapeHtml(item.num)}</span>
-          <span>${escapeHtml(item.title)}</span>
-        </span>
-        <p class="now-item-desc">${escapeHtml(item.desc)}</p>
-      </li>`,
-    )
-    .join("");
-
-  const worksHtml = works
-    .map((w) => (w.featured ? renderFeaturedWorkCard(w) : renderSecondaryWorkCard(w)))
-    .join("");
-
-  const notesHtml = notes.map(renderNoteRow).join("");
-
-  const screenHtml = watching
-    .map(
-      (item) => `
-      <a class="screen-card" href="/watching/#${escapeHtml(item.id)}">
-        <figure class="screen-thumb">
+function renderEditorialMedia(media, loading = "lazy") {
+  if (!media) return "";
+  if (media.type === "diptych") {
+    const imgs = media.frames
+      .map(
+        (frame) => `
+        <img
+          src="${escapeHtml(frame.src)}"
+          width="${frame.width}"
+          height="${frame.height}"
+          alt="${escapeHtml(frame.alt)}"
+          loading="${loading}"
+          style="object-position: ${escapeHtml(frame.pos || "50% 20%")};"
+        />`,
+      )
+      .join("");
+    return `
+      <figure class="ed-figure">
+        <div class="ed-media-pair">${imgs}</div>
+        <figcaption class="ed-figcaption">
+          <span>${escapeHtml(media.caption || "")}</span>
+          ${media.note ? `<i>${escapeHtml(media.note)}</i>` : ""}
+        </figcaption>
+      </figure>`;
+  }
+  if (media.type === "image") {
+    const aspectStyle = media.aspect ? ` style="aspect-ratio: ${escapeHtml(media.aspect)};"` : "";
+    return `
+      <figure class="ed-figure">
+        <div class="ed-media-single"${aspectStyle}>
           <img
-            src="${escapeHtml(item.homeImage)}"
-            alt="${escapeHtml(item.homeImageAlt)}"
-            loading="lazy"
-            style="object-position: ${escapeHtml(item.homeImagePos || "50% 25%")};"
+            src="${escapeHtml(media.src)}"
+            alt="${escapeHtml(media.alt || "")}"
+            loading="${loading}"
+            style="object-position: ${escapeHtml(media.pos || "50% 35%")};"
           />
-        </figure>
-        <div class="screen-meta">
-          <span class="work-num">${escapeHtml(item.num)}</span>
-          <span>${escapeHtml(item.category)}</span>
-          <span class="mono">${escapeHtml(item.year)}</span>
         </div>
-        <h3 class="screen-title">${escapeHtml(item.shortTitle)}</h3>
-        <p class="screen-excerpt">${escapeHtml(item.homeExcerpt)}</p>
-      </a>`,
-    )
-    .join("");
+        <figcaption class="ed-figcaption">
+          <span>${escapeHtml(media.caption || "")}</span>
+          ${media.note ? `<i>${escapeHtml(media.note)}</i>` : ""}
+        </figcaption>
+      </figure>`;
+  }
+  return "";
+}
 
-  const collectionHtml = collection
-    .map((item) => {
-      const linksHtml = [
-        ...(item.links || []).map((l) => renderLinkButton({ ...l, primary: false })),
-        renderLinkButton({ label: "收藏细读", href: `/collection/#${item.id}`, external: false }),
-      ].join("");
-
-      return `
-      <article class="collection-card">
-        <div class="work-meta-row">
-          <span class="work-num">${escapeHtml(item.num)}</span>
-          <span class="work-caption">原作 · ${escapeHtml(item.creator)}</span>
-          <span class="work-caption">${escapeHtml(item.medium)}</span>
-          <span class="work-caption mono">${escapeHtml(item.year)}</span>
-        </div>
-        <h3 class="collection-title">${escapeHtml(item.headline)}</h3>
-        <p class="collection-sub">${escapeHtml(item.title)}</p>
-        <p class="collection-summary">${escapeHtml(item.summary)}</p>
-        <div class="work-links">${linksHtml}</div>
-      </article>`;
-    })
-    .join("");
-
-  return `
-  <section class="hero" aria-label="个人定位与导语">
-    <div class="hero-kicker">
-      <span class="kicker-dot" aria-hidden="true"></span>
-      <span>${escapeHtml(site.hero.kicker)}</span>
-    </div>
-    <h1 class="hero-title">
-      ${escapeHtml(site.hero.headlinePrimary)}
-      <span class="hero-title-serif">${escapeHtml(site.hero.headlineSecondary).replace("AI", "<i>AI</i>")}</span>
-    </h1>
-    <figure class="print">
-      <img src="/assets/west-lake.svg" width="480" height="480" alt="层叠远山与湖面上的一叶小舟" />
-      <figcaption><span>Fig. 01</span> 西湖 · 杭州 <span>West Lake</span></figcaption>
-    </figure>
-    <p class="hero-lead">${site.hero.lead}</p>
-    <div class="hero-actions">
-      <a class="btn btn-primary" href="${escapeHtml(site.foliozeroDemo)}" target="_blank" rel="noopener noreferrer">
-        体验零印 Demo ${EXTERNAL_ARROW}
-      </a>
-      <a class="btn btn-secondary" href="/about/">读长文本自述</a>
-      <button type="button" class="btn btn-ghost" data-copy-ai>
-        ${SPARK_ICON}
-        <span data-copy-label>复制给你的 AI 了解我</span>
-      </button>
-    </div>
-  </section>
-
-  <section class="section-block" aria-labelledby="now-heading">
-    <div class="section-head">
-      <div class="section-title-group">
-        <span class="section-index">01</span>
-        <h2 class="section-title" id="now-heading">此刻在做</h2>
-        <span class="section-meta">NOW</span>
-      </div>
-      <a class="section-more" href="/about/">自述与品味 →</a>
-    </div>
-
-    <div class="now-panel">
-      <div class="now-aside">
-        <div class="now-date">${escapeHtml(site.now.date)}</div>
-        <p class="now-caption">${escapeHtml(site.now.caption)}</p>
-      </div>
-      <ul class="now-list">
-        ${nowItemsHtml}
-      </ul>
-    </div>
-  </section>
-
-  <section class="section-block" aria-labelledby="works-heading">
-    <div class="section-head">
-      <div class="section-title-group">
-        <span class="section-index">02</span>
-        <h2 class="section-title" id="works-heading">精选造物</h2>
-        <span class="section-meta">SELECTED WORKS</span>
-      </div>
-      <a class="section-more" href="/works/">全部作品 →</a>
-    </div>
-
-    <div class="works-grid">
-      ${worksHtml}
-    </div>
-  </section>
-
-  <section class="section-block" aria-labelledby="notes-heading">
-    <div class="section-head">
-      <div class="section-title-group">
-        <span class="section-index">03</span>
-        <h2 class="section-title" id="notes-heading">思考与短记</h2>
-        <span class="section-meta">NOTES</span>
-      </div>
-      <a class="section-more" href="/notes/">全部日志 →</a>
-    </div>
-
-    <div class="notes-list">
-      ${notesHtml}
-    </div>
-  </section>
-
-  <section class="section-block" aria-labelledby="screen-heading">
-    <div class="section-head">
-      <div class="section-title-group">
-        <span class="section-index">04</span>
-        <h2 class="section-title" id="screen-heading">近期观影</h2>
-        <span class="section-meta">SCREEN</span>
-      </div>
-      <a class="section-more" href="/watching/">全部观影 →</a>
-    </div>
-
-    <div class="screen-grid">
-      ${screenHtml}
-    </div>
-  </section>
-
-  ${
-    collection.length
-      ? `<section class="section-block" aria-labelledby="collection-heading">
-    <div class="section-head">
-      <div class="section-title-group">
-        <span class="section-index">05</span>
-        <h2 class="section-title" id="collection-heading">数字作品收藏</h2>
-        <span class="section-meta">COLLECTION</span>
-      </div>
-      <a class="section-more" href="/collection/">全部收藏 →</a>
-    </div>
-
-    <div class="collection-list">
-      ${collectionHtml}
-    </div>
-  </section>`
-      : ""
+function renderEditorialEntry(entry, { role = "essay", isPinned = false } = {}) {
+  if (entry.media?.type === "foliozero-ears") {
+    return renderFolioShowcase(entry.media.work, { isCover: role === "cover", isPinned });
   }
 
-  <section class="ai-strip" aria-label="AI 时代双栖阅读入口">
+  const hasMedia = Boolean(entry.media);
+  const headingTag = role === "cover" ? "h2" : "h3";
+  const pinHtml = isPinned ? `<em class="ed-pin">置顶</em>` : "";
+  const eyebrowText = entry.tag ? `${entry.sectionLabel}　/　${entry.tag}` : entry.sectionLabel;
+  const linksHtml = (entry.links || [])
+    .map((l) => renderLinkButton({ ...l, primary: false }))
+    .join("");
+
+  const classes = [
+    "ed-entry",
+    role === "cover" ? "ed-cover" : role === "feature" ? "ed-feature" : "ed-essay",
+    hasMedia ? "ed-has-media" : "ed-text-only",
+  ].join(" ");
+
+  const mediaHtml = hasMedia
+    ? renderEditorialMedia(entry.media, role === "cover" ? "eager" : "lazy")
+    : "";
+
+  return `
+  <article class="${classes}" data-home-kind="${escapeHtml(entry.section)}">
+    ${role !== "cover" && hasMedia ? mediaHtml : ""}
+    <div class="ed-copy">
+      <div class="ed-eyebrow">
+        ${pinHtml}
+        <span>${escapeHtml(eyebrowText)}</span>
+      </div>
+      <${headingTag} class="ed-title">
+        <a href="${escapeHtml(entry.href)}">${escapeHtml(entry.title)}</a>
+      </${headingTag}>
+      ${entry.summary ? `<p class="ed-summary">${escapeHtml(entry.summary)}</p>` : ""}
+      ${linksHtml ? `<div class="work-links ed-links">${linksHtml}</div>` : ""}
+    </div>
+    ${role === "cover" && hasMedia ? mediaHtml : ""}
+  </article>`;
+}
+
+export function renderHomePage({ site, home }) {
+  const items = home?.items || [];
+  const categories = home?.categories || [];
+  const rows = home?.rows || [];
+  const pinnedKey = home?.pinnedKey || null;
+  const introText = site.home?.intro || site.hero?.headlinePrimary || "";
+
+  const filterBarHtml =
+    categories.length >= 2
+      ? `<div class="home-filter-bar" role="group" aria-label="按内容分类筛选首页">
+          <div class="home-filter-tabs">
+            <button type="button" class="filter-btn" data-home-filter="all" aria-pressed="true">全部</button>
+            ${categories
+              .map(
+                (cat) =>
+                  `<button type="button" class="filter-btn" data-home-filter="${escapeHtml(cat.id)}" aria-pressed="false">${escapeHtml(cat.label)}</button>`,
+              )
+              .join("")}
+          </div>
+          <a class="section-more" href="/about/">关于与自述 →</a>
+        </div>`
+      : "";
+
+  let streamHtml = "";
+  if (items.length === 0) {
+    streamHtml = `
+      <section class="home-empty-card" aria-label="个人名片">
+        <p class="home-empty-eyebrow">${escapeHtml(site.locationZh)} · ${escapeHtml(site.handle)}</p>
+        <h2 class="home-empty-title">暂时没有摆在首页的条目，名片还在这里。</h2>
+        <p class="home-empty-desc">
+          欢迎写信交流，也可以读我的长文本自述或直接把站内纯文本资料交给你的 AI。
+        </p>
+        <div class="work-links">
+          <a class="btn btn-primary btn-sm" href="/about/">读关于与自述</a>
+          <a class="btn btn-secondary btn-sm" href="mailto:${escapeHtml(site.email)}">${escapeHtml(site.email)}</a>
+          <a class="btn btn-secondary btn-sm" href="${escapeHtml(site.github)}" target="_blank" rel="noopener noreferrer">GitHub ${EXTERNAL_ARROW}</a>
+        </div>
+      </section>`;
+  } else {
+    const lead = items[0];
+    const leadHtml = renderEditorialEntry(lead, {
+      role: "cover",
+      isPinned: Boolean(pinnedKey && lead.key === pinnedKey && items.length > 1),
+    });
+
+    const rowsHtml = rows
+      .map((row) => {
+        if (row.kind === "media-and-stack") {
+          const rev = row.reverse ? " ed-row-reverse" : "";
+          const featureHtml = renderEditorialEntry(row.feature, { role: "feature" });
+          const stackHtml = row.stack
+            .map((entry) => renderEditorialEntry(entry, { role: "essay" }))
+            .join("");
+          return `<section class="ed-row ed-row-mixed${rev}" data-home-row>${featureHtml}<div class="ed-stack">${stackHtml}</div></section>`;
+        }
+        if (row.kind === "media-pair") {
+          const pairHtml = row.items
+            .map((entry) => renderEditorialEntry(entry, { role: "feature" }))
+            .join("");
+          return `<section class="ed-row ed-row-pair" data-home-row>${pairHtml}</section>`;
+        }
+        if (row.kind === "media-solo") {
+          return `<section class="ed-row ed-row-solo" data-home-row>${renderEditorialEntry(row.feature, { role: "feature" })}</section>`;
+        }
+        const stackHtml = row.stack
+          .map((entry) => renderEditorialEntry(entry, { role: "essay" }))
+          .join("");
+        return `<section class="ed-row ed-row-text" data-home-row><div class="ed-stack ed-stack-wide">${stackHtml}</div></section>`;
+      })
+      .join("");
+
+    streamHtml = `
+      <div class="ed-stream" data-home-stream>
+        ${leadHtml}
+        ${rowsHtml}
+      </div>`;
+  }
+
+  return `
+  <section class="home-mast" aria-label="作者署名与一句话介绍">
+    <h1 class="home-intro">${escapeHtml(introText)}</h1>
+    <span class="home-loc">${escapeHtml(site.location)}</span>
+  </section>
+
+  ${filterBarHtml}
+
+  ${streamHtml}
+
+  <section class="ai-strip ai-strip-quiet" aria-label="AI 时代双栖阅读入口">
     <div class="ai-strip-copy">
-      <span class="ai-strip-kicker">AI READING</span>
+      <span class="ai-strip-kicker">HUMANS & AI</span>
       <h2 class="ai-strip-title">既给人看，也直接交给你的 AI 读</h2>
       <p class="ai-strip-desc">
-        全站内容在构建时自动导出为标准 <code>/llms.txt</code> 与包含所有作品与文章全文的 <code>/llms-full.txt</code>，无需爬虫清洗，也没有在线聊天框噪音。
+        全站自动同步导出 <code>/llms.txt</code> 与 <code>/llms-full.txt</code>，结构干净、无登录墙。
       </p>
     </div>
     <div class="ai-strip-actions">
@@ -614,9 +615,10 @@ export function renderWorksPage({ works }) {
     })
     .join("");
 
+  const countSpan = String(works.length).padStart(2, "0");
   return `
   <header class="page-header">
-    <span class="page-kicker">SELECTED WORKS · 01–04</span>
+    <span class="page-kicker">SELECTED WORKS · 01–${countSpan}</span>
     <h1 class="page-title">精选造物与开源实践</h1>
     <p class="page-desc">
       所有作品均可在公开仓库与在线演示中直接核验。从端侧零像素暗房引擎，到多 AI 终端统一工程规则与实战 Skill，背后都指向同一件事：用克制、可验证的工程底座托起真实体验。
@@ -720,9 +722,10 @@ export function renderWatchingPage({ watching }) {
     })
     .join("");
 
+  const countSpan = String(watching.length).padStart(2, "0");
   return `
   <header class="page-header">
-    <span class="page-kicker">SCREEN & WATCHING · 01–03</span>
+    <span class="page-kicker">SCREEN & WATCHING · 01–${countSpan}</span>
     <h1 class="page-title">观影与荧幕手记</h1>
     <p class="page-desc">
       不写打分影评，也不追热搜榜单。只是把最近在屏幕前停下来多看两眼的舞台、角色和旧片镜头存成一页接触印样，顺手记下当时真实的感受。
@@ -786,6 +789,56 @@ export function renderCollectionPage({ collection = [] }) {
   </header>
 
   <section class="collection-detail-list" aria-label="数字作品收藏列表">
+    ${entriesHtml}
+  </section>
+  `;
+}
+
+export function renderStudiesPage({ studies = [] }) {
+  const entriesHtml = studies
+    .map((study, idx) => {
+      const num = study.num || String(idx + 1).padStart(2, "0");
+      const paragraphsHtml = (study.paragraphs || []).map((p) => `<p>${escapeHtml(p)}</p>`).join("");
+      const mediaHtml = study.image
+        ? `<figure class="study-figure">
+            <img src="${escapeHtml(study.image)}" alt="${escapeHtml(study.imageAlt || study.title)}" />
+            ${
+              study.imageCaption
+                ? `<figcaption class="ed-figcaption"><span>${escapeHtml(study.imageCaption)}</span>${study.year ? `<i>${escapeHtml(study.year)}</i>` : ""}</figcaption>`
+                : ""
+            }
+          </figure>`
+        : "";
+      const linksHtml = (study.links || []).map((l) => renderLinkButton(l)).join("");
+
+      return `
+      <article class="study-entry" id="${escapeHtml(study.id)}">
+        <header class="collection-entry-head">
+          <div class="work-meta-row">
+            <span class="work-num">${escapeHtml(num)}</span>
+            ${study.medium ? `<span class="work-caption">${escapeHtml(study.medium)}</span>` : ""}
+            ${study.year ? `<span class="work-caption mono">${escapeHtml(study.year)}</span>` : ""}
+          </div>
+          <h2 class="collection-entry-title">${escapeHtml(study.headline || study.title)}</h2>
+          ${study.subtitle ? `<p class="collection-entry-sub">${escapeHtml(study.subtitle)}</p>` : ""}
+        </header>
+        ${mediaHtml}
+        ${paragraphsHtml ? `<div class="collection-essay">${paragraphsHtml}</div>` : study.summary ? `<div class="collection-essay"><p>${escapeHtml(study.summary)}</p></div>` : ""}
+        ${linksHtml ? `<div class="work-links collection-entry-links">${linksHtml}</div>` : ""}
+      </article>`;
+    })
+    .join("");
+
+  return `
+  <header class="page-header">
+    <span class="page-kicker">STUDIES · SMALL EXPERIMENTS</span>
+    <h1 class="page-title">数字习作与摄影</h1>
+    <p class="page-desc">
+      一些小而完整、可以独立放上台面也可以随时撤下的个人小习作与画面记录。
+    </p>
+  </header>
+
+  <section class="study-detail-list" aria-label="习作列表">
     ${entriesHtml}
   </section>
   `;

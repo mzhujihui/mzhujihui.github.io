@@ -12,6 +12,24 @@ export const SITE = {
   updatedMonth: "2026.12",
   updatedIso: "2026-12-27",
 
+  home: {
+    intro: "我在杭州写软件，喜欢把复杂的技术藏在安静的界面背后。",
+    pinned: "works:foliozero",
+    order: [
+      "works:foliozero",
+      "watching:purple-dahlia-yitian",
+      "collection:hanmo",
+      "notes:anti-high-frequency-tax-engineering",
+      "watching:my-sunshine-rain",
+      "notes:why-build-a-personal-site-in-the-ai-era",
+      "works:zjh-skills",
+      "watching:xiren-3",
+      "works:dot-agents",
+      "notes:foliozero-craft-notes",
+      "works:ai-native-delivery-loop",
+    ],
+  },
+
   hero: {
     kicker: "HANGZHOU · ISSUE 2026.12 · HUMANS & AI",
     headlinePrimary: "持续造物，把作品与思考",

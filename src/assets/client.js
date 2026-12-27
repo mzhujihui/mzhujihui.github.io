@@ -518,9 +518,59 @@ import {
     });
   }
 
+  function initHomeFilter() {
+    var buttons = document.querySelectorAll("[data-home-filter]");
+    var stream = document.querySelector("[data-home-stream]");
+    if (!buttons.length || !stream) return;
+    var items = stream.querySelectorAll("[data-home-kind]");
+    var rows = stream.querySelectorAll("[data-home-row]");
+
+    function applyFilter(kind) {
+      var isAll = kind === "all";
+      stream.classList.toggle("is-filtered", !isAll);
+
+      items.forEach(function (el) {
+        var match = isAll || el.getAttribute("data-home-kind") === kind;
+        el.hidden = !match;
+      });
+
+      var cover = stream.firstElementChild;
+      var coverVisible = cover && !cover.hidden;
+      var firstRowMarked = false;
+
+      rows.forEach(function (row) {
+        var visibleInRow = row.querySelectorAll("[data-home-kind]:not([hidden])");
+        var hasVisible = visibleInRow.length > 0;
+        row.classList.toggle("has-visible", hasVisible);
+        row.classList.toggle("ed-row-first-visible", !isAll && !coverVisible && hasVisible && !firstRowMarked);
+        if (!isAll && !coverVisible && hasVisible && !firstRowMarked) {
+          firstRowMarked = true;
+        }
+        row.querySelectorAll(".ed-stack").forEach(function (stack) {
+          var visibleEssays = stack.querySelectorAll("[data-home-kind]:not([hidden])");
+          stack.classList.toggle("has-visible", visibleEssays.length > 0);
+          visibleEssays.forEach(function (essay, idx) {
+            essay.classList.toggle("is-first-in-stack", !isAll && idx === 0);
+          });
+        });
+      });
+    }
+
+    buttons.forEach(function (btn) {
+      btn.addEventListener("click", function () {
+        var kind = btn.getAttribute("data-home-filter") || "all";
+        buttons.forEach(function (b) {
+          b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+        });
+        applyFilter(kind);
+      });
+    });
+  }
+
   initTheme();
   initCopyButtons();
   initNotesFilter();
+  initHomeFilter();
   initLightbox();
   initSoundtracks();
   initFolioEarsDemo();

@@ -2,11 +2,9 @@
 /**
  * Zero-dependency static site generator for zjh's personal mothership.
  * Builds dist/ from content/ + src/ with:
- * - Clean HTML pages (/, /works/, /notes/, /notes/<slug>/, /about/)
- * - Raw Markdown mirrors (/notes/<slug>.md)
- * - AI-Native files (/llms.txt, /llms-full.txt)
- * - Feed & SEO files (/rss.xml, /sitemap.xml, /robots.txt, /.nojekyll)
- * - Optional CNAME passthrough when root CNAME file exists
+ * - Content-driven mixed editorial homepage + dedicated section pages
+ * - Dynamic navigation & machine-readable indexes that never drift when content is added/hidden/removed
+ * - Raw Markdown mirrors (/notes/<slug>.md), /llms.txt, /llms-full.txt, /rss.xml, /sitemap.xml
  */
 
 import crypto from "node:crypto";
@@ -18,6 +16,8 @@ import { SITE } from "../content/site.mjs";
 import { WORKS } from "../content/works.mjs";
 import { WATCHING } from "../content/watching.mjs";
 import { COLLECTION } from "../content/collection.mjs";
+import { STUDIES } from "../content/studies.mjs";
+import { resolveEditorialSite } from "./lib/editorial.mjs";
 import {
   escapeHtml,
   estimateReadingMinutes,
@@ -31,6 +31,7 @@ import {
   renderHomePage,
   renderLayout,
   renderNotesPage,
+  renderStudiesPage,
   renderWatchingPage,
   renderWorksPage,
 } from "./lib/templates.mjs";
@@ -53,19 +54,24 @@ function hashFile(filePath) {
     .slice(0, 8);
 }
 
-export function loadNotes() {
+export function loadNotes(notesDir = NOTES_DIR) {
+  if (!fs.existsSync(notesDir)) return [];
   const files = fs
-    .readdirSync(NOTES_DIR)
+    .readdirSync(notesDir)
     .filter((f) => f.endsWith(".md"))
     .sort();
 
   const notes = files.map((filename) => {
     const slug = filename.replace(/\.md$/, "");
-    const raw = fs.readFileSync(path.join(NOTES_DIR, filename), "utf8");
+    const raw = fs.readFileSync(path.join(notesDir, filename), "utf8");
     const { data, body } = parseFrontmatter(raw);
     if (!data.title || !data.date) {
       throw new Error(`Note ${filename} is missing required frontmatter (title / date).`);
     }
+    const parsedOrder =
+      data.homeOrder !== undefined && data.homeOrder !== "" && Number.isFinite(Number(data.homeOrder))
+        ? Number(data.homeOrder)
+        : undefined;
     return {
       slug,
       filename,
@@ -74,6 +80,14 @@ export function loadNotes() {
       category: String(data.category || "短记"),
       summary: String(data.summary || ""),
       tags: Array.isArray(data.tags) ? data.tags : [],
+      hidden: data.hidden === true,
+      home: data.home === false ? false : true,
+      pin: data.pin === true,
+      homeOrder: parsedOrder,
+      image: data.image ? String(data.image) : undefined,
+      imageAlt: data.imageAlt ? String(data.imageAlt) : undefined,
+      imageCaption: data.imageCaption ? String(data.imageCaption) : undefined,
+      imagePos: data.imagePos ? String(data.imagePos) : undefined,
       body,
       raw,
       html: renderMarkdown(body),
@@ -86,8 +100,9 @@ export function loadNotes() {
   return notes;
 }
 
-function buildLlmsTxt(site, works, notes, watching, collection = []) {
+function buildLlmsTxt(site, active) {
   const base = site.siteUrl;
+  const { works, watching, collection, notes, studies } = active;
   const lines = [
     `# ${site.handle}`,
     "",
@@ -101,52 +116,78 @@ function buildLlmsTxt(site, works, notes, watching, collection = []) {
     `- Full plain-text context (no HTML noise): ${base}/llms-full.txt`,
     "",
     "## Core Pages",
-    `- [Home](${base}/): Overview, Now (${site.now.date}), Selected Works, Latest Notes, Screen & Watching, and Digital Craft Collection`,
-    `- [Works](${base}/works/): Detailed stories, design principles, and architecture of featured projects`,
-    `- [Watching](${base}/watching/): Personal screen notes on shows, performances, and memorable frames`,
+    `- [Home](${base}/): Personal editorial stream of active works, notes, screen observations, collections, and studies`,
+    ...(works.length
+      ? [`- [Works](${base}/works/): Detailed stories, design principles, and architecture of ${works.length} project(s)`]
+      : []),
+    ...(watching.length
+      ? [`- [Watching](${base}/watching/): Personal screen notes on shows, performances, and memorable frames`]
+      : []),
     ...(collection.length
       ? [`- [Collection](${base}/collection/): Curated notes on standout digital works by other makers`]
       : []),
-    `- [Notes](${base}/notes/): Markdown-driven essays and craft notes`,
-    `- [About](${base}/about/): Long-form self-introduction, Uses / Taste, and Open to topics`,
-    "",
-    "## Selected Works",
-    ...works.map((w) => {
-      const primaryHref = w.links[0]?.external ? w.links[0].href : `${base}${w.links[0]?.href}`;
-      return `- [${w.name}](${primaryHref}): ${w.subtitle} — ${w.summary}`;
-    }),
-    "",
-    "## Screen & Watching",
-    ...watching.map(
-      (item) => `- [${item.title}](${base}/watching/#${item.id}) (${item.year}): ${item.homeExcerpt}`,
-    ),
-    ...(collection.length
-      ? [
-          "",
-          "## Digital Craft Collection",
-          ...collection.map(
-            (item) =>
-              `- [${item.title}](${base}/collection/#${item.id}) by ${item.creator} (${item.links[0]?.href || ""}): ${item.summary}`,
-          ),
-        ]
+    ...(notes.length
+      ? [`- [Notes](${base}/notes/): Markdown-driven essays and craft notes`]
       : []),
-    "",
-    "## Notes & Essays (Direct Markdown Sources)",
-    ...notes.map(
-      (n) =>
-        `- [${n.title}](${base}/notes/${n.slug}.md) (${n.date} · ${n.category}): ${n.summary}`,
-    ),
+    ...(studies.length
+      ? [`- [Studies](${base}/studies/): Small standalone digital and visual studies`]
+      : []),
+    `- [About](${base}/about/): Long-form self-introduction, Uses / Taste, and Open to topics`,
+  ];
+
+  if (works.length) {
+    lines.push("", "## Selected Works");
+    for (const w of works) {
+      const primaryHref = w.links?.[0]?.external
+        ? w.links[0].href
+        : `${base}${w.links?.[0]?.href || `/works/#${w.id}`}`;
+      lines.push(`- [${w.name}](${primaryHref}): ${w.subtitle || ""} — ${w.summary || ""}`);
+    }
+  }
+
+  if (watching.length) {
+    lines.push("", "## Screen & Watching");
+    for (const item of watching) {
+      lines.push(`- [${item.title}](${base}/watching/#${item.id}) (${item.year}): ${item.homeExcerpt || ""}`);
+    }
+  }
+
+  if (collection.length) {
+    lines.push("", "## Digital Craft Collection");
+    for (const item of collection) {
+      const orig = item.links?.[0]?.href || "";
+      lines.push(`- [${item.title}](${base}/collection/#${item.id}) by ${item.creator} (${orig}): ${item.summary || ""}`);
+    }
+  }
+
+  if (studies.length) {
+    lines.push("", "## Digital Studies");
+    for (const item of studies) {
+      lines.push(`- [${item.title}](${base}/studies/#${item.id}): ${item.summary || ""}`);
+    }
+  }
+
+  if (notes.length) {
+    lines.push("", "## Notes & Essays (Direct Markdown Sources)");
+    for (const n of notes) {
+      lines.push(`- [${n.title}](${base}/notes/${n.slug}.md) (${n.date} · ${n.category}): ${n.summary}`);
+    }
+  }
+
+  lines.push(
     "",
     "## Feeds & Full Context",
     `- [Full Plain-Text Profile & All Articles](${base}/llms-full.txt)`,
     `- [RSS Feed](${base}/rss.xml)`,
     "",
-  ];
+  );
   return lines.join("\n");
 }
 
-function buildLlmsFullTxt(site, works, notes, watching, collection = []) {
+function buildLlmsFullTxt(site, active) {
   const base = site.siteUrl;
+  const { works, watching, collection, notes, studies } = active;
+  let secNum = 1;
   const sections = [
     `# ${site.handle} — Complete Public Profile, Works & Writing`,
     "",
@@ -159,12 +200,12 @@ function buildLlmsFullTxt(site, works, notes, watching, collection = []) {
     "",
     "---",
     "",
-    "## 1. Long-Form Self-Introduction",
+    `## ${secNum++}. Long-Form Self-Introduction`,
     "",
     ...site.about.longBio.map((p) => `${p}\n`),
     "---",
     "",
-    `## 2. Now (${site.now.date})`,
+    `## ${secNum++}. Now (${site.now.date})`,
     "",
     site.now.caption,
     "",
@@ -172,28 +213,36 @@ function buildLlmsFullTxt(site, works, notes, watching, collection = []) {
     "",
     "---",
     "",
-    "## 3. Selected Works",
-    "",
-    ...works.flatMap((w) => [
-      `### ${w.num} · ${w.name} — ${w.subtitle}`,
-      `- Category: ${w.category} | Status: ${w.status}`,
-      ...(w.command ? [`- Quick Command: \`${w.command}\``] : []),
-      `- Links: ${w.links
-        .map((l) => `${l.label} (${l.external ? l.href : `${base}${l.href}`})`)
-        .join(" | ")}`,
+  ];
+
+  if (works.length) {
+    sections.push(
+      `## ${secNum++}. Selected Works`,
       "",
-      w.story,
+      ...works.flatMap((w) => [
+        `### ${w.num || ""} · ${w.name} — ${w.subtitle || ""}`,
+        `- Category: ${w.category || ""} | Status: ${w.status || ""}`,
+        ...(w.command ? [`- Quick Command: \`${w.command}\``] : []),
+        `- Links: ${(w.links || [])
+          .map((l) => `${l.label} (${l.external ? l.href : `${base}${l.href}`})`)
+          .join(" | ")}`,
+        "",
+        w.story || w.summary || "",
+        "",
+        ...(w.principles?.length
+          ? ["Key Design Principles:", ...w.principles.map((p) => `- ${stripHtmlTags(p)}`), ""]
+          : []),
+        ...(w.architecture?.length
+          ? ["Architecture:", ...w.architecture.map((a) => `- ${a}`), ""]
+          : []),
+      ]),
+      "---",
       "",
-      "Key Design Principles:",
-      ...w.principles.map((p) => `- ${stripHtmlTags(p)}`),
-      "",
-      "Architecture:",
-      ...w.architecture.map((a) => `- ${a}`),
-      "",
-    ]),
-    "---",
-    "",
-    "## 4. Uses & Taste",
+    );
+  }
+
+  sections.push(
+    `## ${secNum++}. Uses & Taste`,
     "",
     ...site.about.tasteGroups.flatMap((g) => [
       `### ${g.title}`,
@@ -202,56 +251,83 @@ function buildLlmsFullTxt(site, works, notes, watching, collection = []) {
     ]),
     "---",
     "",
-    "## 5. Open To",
+    `## ${secNum++}. Open To`,
     "",
     ...site.about.openTo.map((o) => `- **${o.topic}**：${o.desc}`),
     "",
     "---",
     "",
-    "## 6. Screen & Watching",
-    "",
-    ...watching.flatMap((item) => [
-      `### ${item.num} · ${item.title}`,
-      `- Category: ${item.meta} | Year: ${item.year}`,
-      `- Web URL: ${base}/watching/#${item.id}`,
-      ...(item.soundtrack
-        ? [`- Soundtrack: 《${item.soundtrack.title}》 — ${item.soundtrack.artist}（${item.soundtrack.note.split(" · ")[0]}）`]
-        : []),
+  );
+
+  if (watching.length) {
+    sections.push(
+      `## ${secNum++}. Screen & Watching`,
       "",
-      ...item.paragraphs.map((p) => `${p}\n`),
-    ]),
-    "---",
-    "",
-    ...(collection.length
-      ? [
-          "## 7. Digital Craft Collection",
-          "",
-          ...collection.flatMap((item) => [
-            `### ${item.num} · ${item.title} — ${item.headline}`,
-            `- Creator: ${item.creator}${item.creatorHandle ? ` (${item.creatorHandle})` : ""} | Medium: ${item.medium} | Year: ${item.year}`,
-            `- Web URL: ${base}/collection/#${item.id}`,
-            `- Original Links: ${(item.links || []).map((l) => `${l.label} (${l.href})`).join(" | ")}`,
-            "",
-            ...(item.paragraphs || []).map((p) => `${p}\n`),
-          ]),
-          "---",
-          "",
-        ]
-      : []),
-    `## ${collection.length ? "8" : "7"}. Full Articles & Craft Notes`,
-    "",
-    ...notes.flatMap((n) => [
-      `### ${n.title}`,
-      `- Date: ${n.date} | Category: ${n.category} | Tags: ${n.tags.join(", ")}`,
-      `- Web URL: ${base}/notes/${n.slug}/`,
-      `- Raw Markdown: ${base}/notes/${n.slug}.md`,
-      "",
-      n.body,
-      "",
+      ...watching.flatMap((item) => [
+        `### ${item.num || ""} · ${item.title}`,
+        `- Category: ${item.meta || ""} | Year: ${item.year || ""}`,
+        `- Web URL: ${base}/watching/#${item.id}`,
+        ...(item.soundtrack
+          ? [`- Soundtrack: 《${item.soundtrack.title}》 — ${item.soundtrack.artist}（${item.soundtrack.note.split(" · ")[0]}）`]
+          : []),
+        "",
+        ...(item.paragraphs || []).map((p) => `${p}\n`),
+      ]),
       "---",
       "",
-    ]),
-  ];
+    );
+  }
+
+  if (collection.length) {
+    sections.push(
+      `## ${secNum++}. Digital Craft Collection`,
+      "",
+      ...collection.flatMap((item) => [
+        `### ${item.num || ""} · ${item.title} — ${item.headline || ""}`,
+        `- Creator: ${item.creator}${item.creatorHandle ? ` (${item.creatorHandle})` : ""} | Medium: ${item.medium || ""} | Year: ${item.year || ""}`,
+        `- Web URL: ${base}/collection/#${item.id}`,
+        `- Original Links: ${(item.links || []).map((l) => `${l.label} (${l.href})`).join(" | ")}`,
+        "",
+        ...(item.paragraphs || []).map((p) => `${p}\n`),
+      ]),
+      "---",
+      "",
+    );
+  }
+
+  if (studies.length) {
+    sections.push(
+      `## ${secNum++}. Digital Studies`,
+      "",
+      ...studies.flatMap((item) => [
+        `### ${item.num || ""} · ${item.title} — ${item.headline || ""}`,
+        `- Medium: ${item.medium || ""} | Year: ${item.year || ""}`,
+        `- Web URL: ${base}/studies/#${item.id}`,
+        "",
+        ...(item.paragraphs || (item.summary ? [item.summary] : [])).map((p) => `${p}\n`),
+      ]),
+      "---",
+      "",
+    );
+  }
+
+  if (notes.length) {
+    sections.push(
+      `## ${secNum++}. Full Articles & Craft Notes`,
+      "",
+      ...notes.flatMap((n) => [
+        `### ${n.title}`,
+        `- Date: ${n.date} | Category: ${n.category} | Tags: ${n.tags.join(", ")}`,
+        `- Web URL: ${base}/notes/${n.slug}/`,
+        `- Raw Markdown: ${base}/notes/${n.slug}.md`,
+        "",
+        n.body,
+        "",
+        "---",
+        "",
+      ]),
+    );
+  }
 
   return sections.join("\n");
 }
@@ -302,16 +378,17 @@ ${items}
 `;
 }
 
-function buildSitemapXml(site, notes, collection = []) {
+function buildSitemapXml(site, active) {
   const base = site.siteUrl;
   const urls = [
     { loc: `${base}/`, lastmod: site.updatedIso },
-    { loc: `${base}/works/`, lastmod: site.updatedIso },
-    { loc: `${base}/watching/`, lastmod: site.updatedIso },
-    ...(collection.length ? [{ loc: `${base}/collection/`, lastmod: site.updatedIso }] : []),
-    { loc: `${base}/notes/`, lastmod: site.updatedIso },
+    ...(active.works.length ? [{ loc: `${base}/works/`, lastmod: site.updatedIso }] : []),
+    ...(active.watching.length ? [{ loc: `${base}/watching/`, lastmod: site.updatedIso }] : []),
+    ...(active.collection.length ? [{ loc: `${base}/collection/`, lastmod: site.updatedIso }] : []),
+    ...(active.notes.length ? [{ loc: `${base}/notes/`, lastmod: site.updatedIso }] : []),
+    ...(active.studies.length ? [{ loc: `${base}/studies/`, lastmod: site.updatedIso }] : []),
     { loc: `${base}/about/`, lastmod: site.updatedIso },
-    ...notes.map((n) => ({ loc: `${base}/notes/${n.slug}/`, lastmod: n.date })),
+    ...active.notes.map((n) => ({ loc: `${base}/notes/${n.slug}/`, lastmod: n.date })),
   ];
 
   const entries = urls
@@ -330,134 +407,173 @@ ${entries}
 `;
 }
 
-function writeOut(relPath, content) {
-  const target = path.join(DIST_DIR, relPath);
-  fs.mkdirSync(path.dirname(target), { recursive: true });
-  fs.writeFileSync(target, content, "utf8");
-}
-
-export function buildSite() {
+export function buildSite({ outDir = DIST_DIR, content = null, silent = false } = {}) {
   const startedAt = Date.now();
-  const notes = loadNotes();
+  const site = content?.site || SITE;
+  const rawWorks = content?.works ?? WORKS;
+  const rawWatching = content?.watching ?? WATCHING;
+  const rawCollection = content?.collection ?? COLLECTION;
+  const rawNotes = content?.notes ?? loadNotes();
+  const rawStudies = content?.studies ?? STUDIES;
 
-  fs.rmSync(DIST_DIR, { recursive: true, force: true });
-  fs.mkdirSync(DIST_DIR, { recursive: true });
+  const editorial = resolveEditorialSite({
+    site,
+    works: rawWorks,
+    watching: rawWatching,
+    collection: rawCollection,
+    notes: rawNotes,
+    studies: rawStudies,
+  });
+  const { active, navItems, home } = editorial;
 
-  // 1. Copy static assets (recursively including src/assets/watching/ and src/assets/works/)
-  const outAssetsDir = path.join(DIST_DIR, "assets");
+  function writeOut(relPath, fileContent) {
+    const target = path.join(outDir, relPath);
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.writeFileSync(target, fileContent, "utf8");
+  }
+
+  fs.rmSync(outDir, { recursive: true, force: true });
+  fs.mkdirSync(outDir, { recursive: true });
+
+  // 1. Copy static assets and fingerprint CSS + ESM client dependencies
+  const outAssetsDir = path.join(outDir, "assets");
   fs.cpSync(ASSETS_DIR, outAssetsDir, { recursive: true });
   const stylesVersion = hashFile(path.join(ASSETS_DIR, "styles.css"));
-  const avoidancePath = path.join(outAssetsDir, "folio-avoidance.js");
   const outClientPath = path.join(outAssetsDir, "client.js");
-  if (fs.existsSync(avoidancePath) && fs.existsSync(outClientPath)) {
-    const avoidanceVersion = hashFile(avoidancePath);
-    const clientSource = fs.readFileSync(outClientPath, "utf8");
-    fs.writeFileSync(
-      outClientPath,
-      clientSource.replace("./folio-avoidance.js", `./folio-avoidance.js?v=${avoidanceVersion}`),
-      "utf8",
-    );
+  if (fs.existsSync(outClientPath)) {
+    let clientSource = fs.readFileSync(outClientPath, "utf8");
+    for (const moduleFile of ["folio-avoidance.js", "raking-light.js"]) {
+      const modPath = path.join(outAssetsDir, moduleFile);
+      if (fs.existsSync(modPath)) {
+        const modVersion = hashFile(modPath);
+        clientSource = clientSource.replaceAll(`./${moduleFile}`, `./${moduleFile}?v=${modVersion}`);
+      }
+    }
+    fs.writeFileSync(outClientPath, clientSource, "utf8");
   }
   const clientVersion = hashFile(outClientPath);
   const assetVersions = { styles: stylesVersion, client: clientVersion };
 
-  // 2. Build HTML pages
+  // 2. Build HTML pages (omit empty section pages to avoid dead or hollow pages)
   writeOut(
     "index.html",
     renderLayout({
-      site: SITE,
-      works: WORKS,
-      pageTitle: SITE.title,
-      description: SITE.description,
+      site,
+      works: active.works,
+      navItems,
+      pageTitle: site.title,
+      description: site.description,
       canonicalPath: "/",
       activeNav: "home",
       assetVersions,
-      contentHtml: renderHomePage({
-        site: SITE,
-        works: WORKS,
-        notes,
-        watching: WATCHING,
-        collection: COLLECTION,
+      contentHtml: renderHomePage({ site, home }),
+    }),
+  );
+
+  if (active.works.length > 0) {
+    writeOut(
+      "works/index.html",
+      renderLayout({
+        site,
+        works: active.works,
+        navItems,
+        pageTitle: `作品 · ${site.handle}`,
+        description: "zjh 的精选开源造物与工程实践。",
+        canonicalPath: "/works/",
+        activeNav: "works",
+        assetVersions,
+        contentHtml: renderWorksPage({ works: active.works }),
       }),
-    }),
-  );
+    );
+  }
 
-  writeOut(
-    "works/index.html",
-    renderLayout({
-      site: SITE,
-      works: WORKS,
-      pageTitle: `作品 · ${SITE.handle}`,
-      description: "zjh 的精选开源造物与工程实践：零印 FolioZero、zjh-skills、dot-agents 与 AI-Native Delivery Loop。",
-      canonicalPath: "/works/",
-      activeNav: "works",
-      assetVersions,
-      contentHtml: renderWorksPage({ works: WORKS }),
-    }),
-  );
+  if (active.watching.length > 0) {
+    writeOut(
+      "watching/index.html",
+      renderLayout({
+        site,
+        works: active.works,
+        navItems,
+        pageTitle: `观影 · ${site.handle}`,
+        description: "zjh 的近期观影与荧幕手记。",
+        canonicalPath: "/watching/",
+        activeNav: "watching",
+        assetVersions,
+        contentHtml: renderWatchingPage({ watching: active.watching }),
+      }),
+    );
+  }
 
-  writeOut(
-    "watching/index.html",
-    renderLayout({
-      site: SITE,
-      works: WORKS,
-      pageTitle: `观影 · ${SITE.handle}`,
-      description: "zjh 的近期观影与荧幕手记：《喜人奇妙夜》第三季、《紫色大丽花》×《倚天屠龙记》与重温《何以笙箫默》。",
-      canonicalPath: "/watching/",
-      activeNav: "watching",
-      assetVersions,
-      contentHtml: renderWatchingPage({ watching: WATCHING }),
-    }),
-  );
-
-  if (COLLECTION.length > 0) {
+  if (active.collection.length > 0) {
     writeOut(
       "collection/index.html",
       renderLayout({
-        site: SITE,
-        works: WORKS,
-        pageTitle: `收藏 · ${SITE.handle}`,
+        site,
+        works: active.works,
+        navItems,
+        pageTitle: `收藏 · ${site.handle}`,
         description: "zjh 收藏的优秀数字作品与具体观察：明确署名，直连原作。",
         canonicalPath: "/collection/",
         activeNav: "collection",
         assetVersions,
-        contentHtml: renderCollectionPage({ collection: COLLECTION }),
+        contentHtml: renderCollectionPage({ collection: active.collection }),
+      }),
+    );
+  }
+
+  if (active.studies.length > 0) {
+    writeOut(
+      "studies/index.html",
+      renderLayout({
+        site,
+        works: active.works,
+        navItems,
+        pageTitle: `习作 · ${site.handle}`,
+        description: "zjh 的独立原创数字习作与画面记录。",
+        canonicalPath: "/studies/",
+        activeNav: "studies",
+        assetVersions,
+        contentHtml: renderStudiesPage({ studies: active.studies }),
+      }),
+    );
+  }
+
+  if (active.notes.length > 0) {
+    writeOut(
+      "notes/index.html",
+      renderLayout({
+        site,
+        works: active.works,
+        navItems,
+        pageTitle: `日志 · ${site.handle}`,
+        description: "zjh 的公开思考、造物手记与工程方法论，支持网页阅读与纯 Markdown 原文访问。",
+        canonicalPath: "/notes/",
+        activeNav: "notes",
+        assetVersions,
+        contentHtml: renderNotesPage({ notes: active.notes }),
       }),
     );
   }
 
   writeOut(
-    "notes/index.html",
-    renderLayout({
-      site: SITE,
-      works: WORKS,
-      pageTitle: `日志 · ${SITE.handle}`,
-      description: "zjh 的公开思考、造物手记与工程方法论，支持网页阅读与纯 Markdown 原文访问。",
-      canonicalPath: "/notes/",
-      activeNav: "notes",
-      assetVersions,
-      contentHtml: renderNotesPage({ notes }),
-    }),
-  );
-
-  writeOut(
     "about/index.html",
     renderLayout({
-      site: SITE,
-      works: WORKS,
-      pageTitle: `关于 · ${SITE.handle}`,
+      site,
+      works: active.works,
+      navItems,
+      pageTitle: `关于 · ${site.handle}`,
       description: "zjh 的长文本自我介绍、品味与工作流清单（Uses / Taste）以及合作交流意愿。",
       canonicalPath: "/about/",
       activeNav: "about",
       assetVersions,
-      contentHtml: renderAboutPage({ site: SITE }),
+      contentHtml: renderAboutPage({ site }),
     }),
   );
 
-  // 3. Build individual article pages + raw .md mirrors
-  notes.forEach((note, index) => {
-    const prevNote = index > 0 ? notes[index - 1] : null;
-    const nextNote = index < notes.length - 1 ? notes[index + 1] : null;
+  // 3. Build individual article pages + raw .md mirrors for active notes
+  active.notes.forEach((note, index) => {
+    const prevNote = index > 0 ? active.notes[index - 1] : null;
+    const nextNote = index < active.notes.length - 1 ? active.notes[index + 1] : null;
     const articleLd = {
       "@context": "https://schema.org",
       "@type": "Article",
@@ -467,53 +583,56 @@ export function buildSite() {
       dateModified: note.date,
       author: {
         "@type": "Person",
-        name: SITE.handle,
-        url: `${SITE.siteUrl}/`,
+        name: site.handle,
+        url: `${site.siteUrl}/`,
       },
-      mainEntityOfPage: `${SITE.siteUrl}/notes/${note.slug}/`,
+      mainEntityOfPage: `${site.siteUrl}/notes/${note.slug}/`,
     };
 
     writeOut(
       `notes/${note.slug}/index.html`,
       renderLayout({
-        site: SITE,
-        works: WORKS,
-        pageTitle: `${note.title} · ${SITE.handle}`,
+        site,
+        works: active.works,
+        navItems,
+        pageTitle: `${note.title} · ${site.handle}`,
         description: note.summary,
         canonicalPath: `/notes/${note.slug}/`,
         activeNav: "notes",
         assetVersions,
-        contentHtml: renderArticlePage({ site: SITE, note, prevNote, nextNote }),
+        contentHtml: renderArticlePage({ site, note, prevNote, nextNote }),
         extraHead: `<link rel="alternate" type="text/markdown" title="Markdown Source" href="/notes/${escapeHtml(note.slug)}.md" />`,
         extraJsonLd: articleLd,
       }),
     );
 
-    writeOut(`notes/${note.slug}.md`, buildCleanMarkdownMirror(SITE, note));
+    writeOut(`notes/${note.slug}.md`, buildCleanMarkdownMirror(site, note));
   });
 
-  // 4. Build AI-Native artifacts & web metadata
-  writeOut("llms.txt", buildLlmsTxt(SITE, WORKS, notes, WATCHING, COLLECTION));
-  writeOut("llms-full.txt", buildLlmsFullTxt(SITE, WORKS, notes, WATCHING, COLLECTION));
-  writeOut("rss.xml", buildRssXml(SITE, notes));
-  writeOut("sitemap.xml", buildSitemapXml(SITE, notes, COLLECTION));
+  // 4. Build AI-Native artifacts & web metadata strictly from active items
+  writeOut("llms.txt", buildLlmsTxt(site, active));
+  writeOut("llms-full.txt", buildLlmsFullTxt(site, active));
+  writeOut("rss.xml", buildRssXml(site, active.notes));
+  writeOut("sitemap.xml", buildSitemapXml(site, active));
   writeOut(
     "robots.txt",
-    `User-agent: *\nAllow: /\n\nSitemap: ${SITE.siteUrl}/sitemap.xml\n`,
+    `User-agent: *\nAllow: /\n\nSitemap: ${site.siteUrl}/sitemap.xml\n`,
   );
   writeOut(".nojekyll", "");
 
   // 5. Optional custom domain CNAME support
   const cnamePath = path.join(REPO_ROOT, "CNAME");
   if (fs.existsSync(cnamePath)) {
-    fs.copyFileSync(cnamePath, path.join(DIST_DIR, "CNAME"));
+    fs.copyFileSync(cnamePath, path.join(outDir, "CNAME"));
   }
 
   const elapsed = Date.now() - startedAt;
-  console.log(
-    `[BUILD OK] Generated ${notes.length} notes, ${WATCHING.length} watching entries, 5 top-level pages, /llms.txt, /llms-full.txt, /rss.xml in ${elapsed}ms -> dist/`,
-  );
-  return { notesCount: notes.length, elapsed };
+  if (!silent) {
+    console.log(
+      `[BUILD OK] Generated ${active.works.length} works, ${active.watching.length} watching, ${active.collection.length} collection, ${active.notes.length} notes, ${active.studies.length} studies (${navItems.length} nav items) in ${elapsed}ms -> ${path.relative(REPO_ROOT, outDir) || "dist"}/`,
+    );
+  }
+  return { editorial, elapsed };
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {

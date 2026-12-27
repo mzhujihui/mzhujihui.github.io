@@ -70,6 +70,9 @@ export const WORKS = [
     subtitle: "7 个实战级 AI Agent 工程 Skill",
     category: "Agent Skills · 工程流水线",
     status: "开源 · MIT",
+    homeTag: "开源工具",
+    homeExcerpt:
+      "把几个反复解释过的研发工作流拆成按需加载的小工具，动手那一刻才读取对应步骤与验收标准，不往常驻上下文塞长篇大论。",
     summary:
       "面向 Claude Code、Codex、Gemini CLI 等主流 AI Agent 的 7 个可复用工程 Skill，覆盖多 Worktree 并行交付、架构红灯闸门、双色 UI 视觉闭环、跨端 1:1 移植与多模态图片质检。",
     story:
@@ -96,6 +99,9 @@ export const WORKS = [
     subtitle: "跨设备、多 AI 工具统一全局工程规则真源",
     category: "Rule Governance · Dotfiles",
     status: "开源 · 跨 macOS / Linux",
+    homeTag: "开发工具",
+    homeExcerpt:
+      "日常在几个不同终端写代码，规则只想改一遍。把跨项目原则收口到唯一真源，用软链脚本同步到各台设备。",
     summary:
       "用唯一一份 AGENTS.md 统一 Claude Code、Codex、Gemini CLI 与 Orca 的协作原则，配幂等软链装配脚本与 10 条实战避坑 Playbook。",
     story:
@@ -123,6 +129,9 @@ export const WORKS = [
     subtitle: "Multi-Agent 异步编排 × 反「高频税」工程治理",
     category: "方法论 · 工程实践",
     status: "持续演进中",
+    homeTag: "工程实践",
+    homeExcerpt:
+      "围绕多 Worktree 与分层快检沉淀的一套协同节奏：把机械活放给后台自主闭环，把不可逆发布稳稳留在人工确认线内。",
     summary:
       "围绕 Orca、Git Worktree 与零依赖 CLI 沉淀的一套研发协同闭环：通过三角色异步分工与分层快检，在常规端侧研发中形成 4–6× 交付杠杆，同时把不可逆操作稳稳锁在人工确认边界内。",
     story:
