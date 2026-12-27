@@ -81,6 +81,14 @@ function main() {
     ),
   ];
 
+  const workShowcaseImages = [
+    ...new Set(
+      WORKS.map((w) => w.homeShowcase?.photoSrc)
+        .filter(Boolean)
+        .map((p) => p.replace(/^\/+/, "")),
+    ),
+  ];
+
   const requiredFiles = [
     "index.html",
     "works/index.html",
@@ -89,6 +97,7 @@ function main() {
     "about/index.html",
     "assets/styles.css",
     "assets/client.js",
+    "assets/folio-avoidance.js",
     "assets/favicon.svg",
     "llms.txt",
     "llms-full.txt",
@@ -96,6 +105,7 @@ function main() {
     "sitemap.xml",
     "robots.txt",
     ".nojekyll",
+    ...workShowcaseImages,
     ...watchingImages,
     ...notes.flatMap((n) => [`notes/${n.slug}/index.html`, `notes/${n.slug}.md`]),
   ];
@@ -103,8 +113,8 @@ function main() {
   for (const rel of requiredFiles) {
     const fullPath = path.join(DIST_DIR, rel);
     assert(fs.existsSync(fullPath), `Missing required build artifact: ${rel}`);
-    if (rel.startsWith("assets/watching/") && fs.existsSync(fullPath)) {
-      assert(fs.statSync(fullPath).size > 10000, `Watching image too small or empty: ${rel}`);
+    if ((rel.startsWith("assets/watching/") || rel.startsWith("assets/works/")) && fs.existsSync(fullPath)) {
+      assert(fs.statSync(fullPath).size > 10000, `Media image too small or empty: ${rel}`);
     }
   }
 

@@ -183,13 +183,75 @@ export function renderLayout({
 
     <script type="text/plain" id="ai-copy-payload">${aiPayload}</script>
     <div class="toast" id="site-toast" role="status" aria-live="polite"></div>
-    <script src="${clientSrc}" defer></script>
+    <script type="module" src="${clientSrc}"></script>
   </body>
 </html>
 `;
 }
 
+export function renderFolioShowcase(work) {
+  const sc = work?.homeShowcase;
+  if (!sc || sc.kind !== "foliozero-ears") return "";
+  const linksHtml = (sc.links || work.links || [])
+    .map((l) => renderLinkButton({ ...l, primary: false }))
+    .join("");
+
+  return `
+  <article class="folio-showcase" data-folio-ears aria-labelledby="folio-showcase-title">
+    <div class="folio-copy">
+      <div class="work-meta-row">
+        <span class="work-num">${escapeHtml(work.num)}</span>
+        <span class="work-caption">${escapeHtml(sc.eyebrow)}</span>
+      </div>
+      <h3 class="folio-title-heading" id="folio-showcase-title">${escapeHtml(sc.title)}</h3>
+      <p class="folio-observation">${escapeHtml(sc.observation)}</p>
+
+      <div class="folio-controls">
+        <div class="folio-mode-group" role="group" aria-label="对比两种避让范围">
+          <button type="button" class="folio-mode-btn" data-folio-mode="eyes" aria-pressed="false">只避开眼睛</button>
+          <button type="button" class="folio-mode-btn" data-folio-mode="ears" aria-pressed="true">连耳朵也留出来</button>
+        </div>
+        <p class="folio-status" data-folio-status aria-live="polite">
+          标题已落在飞起的双耳上方。试着把它拖向小狗的脸，或轻点照片任意位置。
+        </p>
+      </div>
+
+      <div class="work-links folio-deep-links">
+        ${linksHtml}
+      </div>
+    </div>
+
+    <figure class="folio-figure">
+      <div class="folio-stage" data-folio-stage>
+        <img
+          src="${escapeHtml(sc.photoSrc)}"
+          width="${sc.photoWidth}"
+          height="${sc.photoHeight}"
+          alt="${escapeHtml(sc.photoAlt)}"
+          draggable="false"
+        />
+        <div class="folio-safe-guide" data-folio-guide aria-hidden="true"></div>
+        <div
+          class="folio-drag-title"
+          data-folio-title
+          role="button"
+          tabindex="0"
+          aria-roledescription="可移动标题"
+          aria-label="移动样片标题，可用方向键调整位置，按空格键测试避让小狗面部与双耳"
+        >${escapeHtml(sc.headlineText)}</div>
+      </div>
+      <figcaption class="folio-figcaption">
+        <span class="folio-sample-tag"><i>Fig.</i> ${escapeHtml(sc.sampleLabel)}</span>
+        <span class="folio-hint">${escapeHtml(sc.hint)}</span>
+      </figcaption>
+    </figure>
+  </article>`;
+}
+
 function renderFeaturedWorkCard(work) {
+  if (work.homeShowcase?.kind === "foliozero-ears") {
+    return renderFolioShowcase(work);
+  }
   const metricsHtml = work.plate.metrics
     .map(
       (m) => `

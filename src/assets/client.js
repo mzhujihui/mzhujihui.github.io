@@ -1,3 +1,13 @@
+import {
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
+  PET_SAMPLE,
+  SAFE_INSET,
+  buildProtectedZone,
+  clampTitleBox,
+  solveTitleAvoidance,
+} from "./folio-avoidance.js";
+
 (function () {
   var STORAGE_KEY = "zjh-site-theme";
 
@@ -14,7 +24,17 @@
     toastEl.textContent = message;
     toastEl.classList.add("visible");
     if (toastTimer) clearTimeout(toastTimer);
-    toastTimer = setTimeout(function () {
+    toastTimer = setTimeoutimport {
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
+  PET_SAMPLE,
+  SAFE_INSET,
+  buildProtectedZone,
+  clampTitleBox,
+  solveTitleAvoidance,
+} from "./folio-avoidance.js";
+
+(function () {
       toastEl.classList.remove("visible");
     }, 2400);
   }
@@ -107,7 +127,17 @@
           labelEl.textContent = "已复制";
         }
         showToast(customText ? "已复制文章摘要和原文链接" : "已复制名片和完整资料链接");
-        timer = setTimeout(function () {
+        timer = setTimeoutimport {
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
+  PET_SAMPLE,
+  SAFE_INSET,
+  buildProtectedZone,
+  clampTitleBox,
+  solveTitleAvoidance,
+} from "./folio-avoidance.js";
+
+(function () {
           btn.classList.remove("btn-copied");
           if (labelEl) labelEl.textContent = original;
         }, 2200);
@@ -126,7 +156,17 @@
         btn.classList.add("copied");
         btn.textContent = "已复制";
         showToast("已复制命令：" + cmd);
-        timer = setTimeout(function () {
+        timer = setTimeoutimport {
+  CANVAS_HEIGHT,
+  CANVAS_WIDTH,
+  PET_SAMPLE,
+  SAFE_INSET,
+  buildProtectedZone,
+  clampTitleBox,
+  solveTitleAvoidance,
+} from "./folio-avoidance.js";
+
+(function () {
           btn.classList.remove("copied");
           btn.textContent = original;
         }, 1800);
@@ -268,9 +308,220 @@
     });
   }
 
+  function initFolioEarsDemo() {
+    document.querySelectorAll("[data-folio-ears]").forEach(function (root) {
+      var stage = root.querySelector("[data-folio-stage]");
+      var titleEl = root.querySelector("[data-folio-title]");
+      var guideEl = root.querySelector("[data-folio-guide]");
+      var statusEl = root.querySelector("[data-folio-status]");
+      var modeButtons = root.querySelectorAll("[data-folio-mode]");
+      if (!stage || !titleEl) return;
+
+      var mode = "ears";
+      var centerX = PET_SAMPLE.initialCenter.x;
+      var centerY = PET_SAMPLE.initialCenter.y;
+      var drag = null;
+      var guideTimer = null;
+
+      function getTitleSize() {
+        var stageRect = stage.getBoundingClientRect();
+        var titleRect = titleEl.getBoundingClientRect();
+        if (!stageRect.width || !stageRect.height || !titleRect.width || !titleRect.height) {
+          return { w: PET_SAMPLE.titleBox.w, h: PET_SAMPLE.titleBox.h };
+        }
+        return {
+          w: Math.max(360, Math.min(980, (titleRect.width / stageRect.width) * CANVAS_WIDTH)),
+          h: Math.max(84, Math.min(220, (titleRect.height / stageRect.height) * CANVAS_HEIGHT)),
+        };
+      }
+
+      function syncGuide(show) {
+        if (!guideEl) return;
+        var zone = buildProtectedZone(mode).safeRect;
+        guideEl.style.left = (zone.x / CANVAS_WIDTH) * 100 + "%";
+        guideEl.style.top = (zone.y / CANVAS_HEIGHT) * 100 + "%";
+        guideEl.style.width = (zone.w / CANVAS_WIDTH) * 100 + "%";
+        guideEl.style.height = (zone.h / CANVAS_HEIGHT) * 100 + "%";
+        if (guideTimer) clearTimeout(guideTimer);
+        if (show) {
+          guideEl.classList.add("is-visible");
+          guideTimer = setTimeout(function () {
+            guideEl.classList.remove("is-visible");
+          }, 1400);
+        } else {
+          guideEl.classList.remove("is-visible");
+        }
+      }
+
+      function paint(cx, cy) {
+        var sz = getTitleSize();
+        var box = clampTitleBox(
+          { x: cx - sz.w * 0.5, y: cy - sz.h * 0.5, w: sz.w, h: sz.h },
+          SAFE_INSET,
+        );
+        centerX = box.x + box.w * 0.5;
+        centerY = box.y + box.h * 0.5;
+        titleEl.style.left = (centerX / CANVAS_WIDTH) * 100 + "%";
+        titleEl.style.top = (centerY / CANVAS_HEIGHT) * 100 + "%";
+      }
+
+      function describe(res) {
+        if (!statusEl) return;
+        if (!res.avoided) {
+          statusEl.textContent = "这一处留得下标题。试着把它拖向小狗的脸，或点一下耳朵附近。";
+          return;
+        }
+        if (mode === "ears") {
+          if (res.directionId === "up" || res.directionId === "up-left" || res.directionId === "up-right") {
+            statusEl.textContent = "标题往留白处退了一步，脸和两边飞起的耳尖都完整露了出来。";
+          } else {
+            statusEl.textContent = "标题避开面部与双耳，落在了画面下方的留白里。";
+          }
+        } else {
+          if (res.directionId === "up" || res.directionId === "up-left" || res.directionId === "up-right") {
+            statusEl.textContent = "只避开眼睛时，字虽然没盖住眼珠，却压在了额头和飞起的耳朵上。";
+          } else {
+            statusEl.textContent = "只避开眼睛时，标题落得太近，鼻子与嘴角仍被挡住。";
+          }
+        }
+      }
+
+      function commit(cx, cy, announce, flashGuide) {
+        titleEl.classList.remove("is-dragging");
+        var sz = getTitleSize();
+        var res = solveTitleAvoidance({
+          centerX: cx,
+          centerY: cy,
+          mode: mode,
+          titleWidth: sz.w,
+          titleHeight: sz.h,
+        });
+        paint(res.center.x, res.center.y);
+        if (announce) describe(res);
+        if (flashGuide && res.avoided) syncGuide(true);
+      }
+
+      function pointToCanvas(ev) {
+        var r = stage.getBoundingClientRect();
+        return {
+          x: ((ev.clientX - r.left) / r.width) * CANVAS_WIDTH,
+          y: ((ev.clientY - r.top) / r.height) * CANVAS_HEIGHT,
+        };
+      }
+
+      modeButtons.forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          mode = btn.getAttribute("data-folio-mode") === "eyes" ? "eyes" : "ears";
+          modeButtons.forEach(function (b) {
+            b.setAttribute("aria-pressed", b === btn ? "true" : "false");
+          });
+          commit(PET_SAMPLE.faceDropCenter.x, PET_SAMPLE.faceDropCenter.y, true, true);
+        });
+      });
+
+      titleEl.addEventListener("pointerdown", function (ev) {
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (titleEl.setPointerCapture) titleEl.setPointerCapture(ev.pointerId);
+        var pt = pointToCanvas(ev);
+        drag = {
+          dx: pt.x - centerX,
+          dy: pt.y - centerY,
+          originX: centerX,
+          originY: centerY,
+          moved: false,
+        };
+        titleEl.classList.add("is-dragging");
+        syncGuide(true);
+        if (guideTimer) clearTimeout(guideTimer);
+      });
+
+      titleEl.addEventListener("pointermove", function (ev) {
+        if (!drag) return;
+        var pt = pointToCanvas(ev);
+        var nx = pt.x - drag.dx;
+        var ny = pt.y - drag.dy;
+        if (Math.hypot(nx - drag.originX, ny - drag.originY) > 6) drag.moved = true;
+        paint(nx, ny);
+      });
+
+      titleEl.addEventListener("pointerup", function (ev) {
+        if (!drag) return;
+        var pt = pointToCanvas(ev);
+        var nx = pt.x - drag.dx;
+        var ny = pt.y - drag.dy;
+        drag = null;
+        commit(nx, ny, true, true);
+      });
+
+      titleEl.addEventListener("pointercancel", function () {
+        if (!drag) return;
+        var ox = drag.originX;
+        var oy = drag.originY;
+        drag = null;
+        titleEl.classList.remove("is-dragging");
+        paint(ox, oy);
+        syncGuide(false);
+      });
+
+      stage.addEventListener("click", function (ev) {
+        if (ev.target === titleEl || drag) return;
+        var pt = pointToCanvas(ev);
+        commit(pt.x, pt.y, true, true);
+      });
+
+      titleEl.addEventListener("keydown", function (ev) {
+        var key = ev.key;
+        if (
+          key !== "ArrowUp" &&
+          key !== "ArrowDown" &&
+          key !== "ArrowLeft" &&
+          key !== "ArrowRight" &&
+          key !== "Home" &&
+          key !== "End" &&
+          key !== " " &&
+          key !== "Enter"
+        ) {
+          return;
+        }
+        ev.preventDefault();
+        if (key === " " || key === "Enter") {
+          commit(PET_SAMPLE.faceDropCenter.x, PET_SAMPLE.faceDropCenter.y, true, true);
+          return;
+        }
+        if (key === "Home") {
+          commit(PET_SAMPLE.initialCenter.x, PET_SAMPLE.initialCenter.y, true, false);
+          return;
+        }
+        if (key === "End") {
+          commit(CANVAS_WIDTH * 0.5, CANVAS_HEIGHT - 180, true, false);
+          return;
+        }
+        var step = 90;
+        var nx = centerX + (key === "ArrowLeft" ? -step : key === "ArrowRight" ? step : 0);
+        var ny = centerY + (key === "ArrowUp" ? -step : key === "ArrowDown" ? step : 0);
+        var zone = buildProtectedZone(mode).safeRect;
+        var sz = getTitleSize();
+        var targetTop = ny - sz.h * 0.5;
+        var targetBottom = ny + sz.h * 0.5;
+        if (key === "ArrowDown" && targetBottom > zone.y && targetTop < zone.y + zone.h) {
+          ny = zone.y + zone.h + sz.h * 0.5 + 4;
+        } else if (key === "ArrowUp" && targetTop < zone.y + zone.h && targetBottom > zone.y) {
+          ny = zone.y - sz.h * 0.5 - 4;
+        }
+        commit(nx, ny, true, true);
+      });
+
+      // Initialize at calm resting position above the flying ears
+      paint(centerX, centerY);
+      syncGuide(false);
+    });
+  }
+
   initTheme();
   initCopyButtons();
   initNotesFilter();
   initLightbox();
   initSoundtracks();
+  initFolioEarsDemo();
 })();

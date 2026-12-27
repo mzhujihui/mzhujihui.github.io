@@ -9,6 +9,29 @@ export const WORKS = [
     status: "开源 · 在线透视台已上线",
     summary:
       "隐私优先的 iOS SwiftUI 暗房杂志引擎与全栈协议参考实现。随手拍的日常原片，0.5 秒在本机暗房冲洗成电影画报与 3–9 页多页画刊，原图 0 字节离开手机。",
+    homeShowcase: {
+      kind: "foliozero-ears",
+      eyebrow: "零印 · 排版细节",
+      title: "耳朵也要留出来。",
+      observation:
+        "我喜欢这张样片，尤其是小金毛跑起来、两只耳朵刚好飞起的那一瞬。排版如果只顾着避开眼睛，标题还是会压住额头和耳尖；在零印里，我把飞起的双耳也算进主体安全区，让标题自动往留白里退一步。",
+      photoSrc: "/assets/works/foliozero-pet.jpg",
+      photoWidth: 864,
+      photoHeight: 1152,
+      photoAlt: "零印公开样片，一只小金毛在草地上迎面跑来，两只耳朵飞起",
+      headlineText: "向你冲过来的那一秒",
+      sampleLabel: "零印样片演示 · 预置标注区域",
+      hint: "拖动标题或轻点照片试试",
+      links: [
+        { label: "读造物手记", href: "/notes/foliozero-craft-notes/", external: false },
+        { label: "技术细节与架构", href: "/works/#foliozero", external: false },
+        {
+          label: "在线物理透视台",
+          href: "https://mzhujihui.github.io/foliozero/?view=physics",
+          external: true,
+        },
+      ],
+    },
     story:
       "大多数 AI 修图与拼图产品会先把私密原照上传到云端服务器才能出预览。零印把架构反过来做：默认零相册读取权限起手，端侧完成 Apple Vision 场景/人脸分析、5 套自研 33³ Display P3 电影 3D LUT 暗房光学管线以及 R1–R4 物理排版约束求解；即便主动开启云端 AI 编排，也需人工核对确认，且只外发约 3.4 KB 的脱敏语义摘要。",
     principles: [

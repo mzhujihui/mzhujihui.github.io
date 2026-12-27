@@ -311,11 +311,22 @@ export function buildSite() {
   fs.rmSync(DIST_DIR, { recursive: true, force: true });
   fs.mkdirSync(DIST_DIR, { recursive: true });
 
-  // 1. Copy static assets (recursively including src/assets/watching/)
+  // 1. Copy static assets (recursively including src/assets/watching/ and src/assets/works/)
   const outAssetsDir = path.join(DIST_DIR, "assets");
   fs.cpSync(ASSETS_DIR, outAssetsDir, { recursive: true });
   const stylesVersion = hashFile(path.join(ASSETS_DIR, "styles.css"));
-  const clientVersion = hashFile(path.join(ASSETS_DIR, "client.js"));
+  const avoidancePath = path.join(outAssetsDir, "folio-avoidance.js");
+  const outClientPath = path.join(outAssetsDir, "client.js");
+  if (fs.existsSync(avoidancePath) && fs.existsSync(outClientPath)) {
+    const avoidanceVersion = hashFile(avoidancePath);
+    const clientSource = fs.readFileSync(outClientPath, "utf8");
+    fs.writeFileSync(
+      outClientPath,
+      clientSource.replace("./folio-avoidance.js", `./folio-avoidance.js?v=${avoidanceVersion}`),
+      "utf8",
+    );
+  }
+  const clientVersion = hashFile(outClientPath);
   const assetVersions = { styles: stylesVersion, client: clientVersion };
 
   // 2. Build HTML pages
