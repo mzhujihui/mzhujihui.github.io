@@ -89,6 +89,9 @@
     var aiPromptText = promptEl ? promptEl.textContent : "";
 
     document.querySelectorAll("[data-copy-ai]").forEach(function (btn) {
+      var labelEl = btn.querySelector("[data-copy-label]");
+      var original = labelEl ? labelEl.textContent : btn.textContent;
+      var timer;
       btn.addEventListener("click", async function () {
         var customText = btn.getAttribute("data-copy-text");
         var payload = customText || aiPromptText;
@@ -98,14 +101,13 @@
           showToast("复制失败，可直接打开 /llms-full.txt");
           return;
         }
-        var labelEl = btn.querySelector("[data-copy-label]");
-        var original = labelEl ? labelEl.textContent : btn.textContent;
+        clearTimeout(timer);
         btn.classList.add("btn-copied");
         if (labelEl) {
-          labelEl.textContent = "已复制 · 粘贴给你的 AI";
+          labelEl.textContent = "已复制";
         }
-        showToast("已复制结构化名片与 llms-full.txt 链接");
-        setTimeout(function () {
+        showToast(customText ? "已复制文章摘要和原文链接" : "已复制名片和完整资料链接");
+        timer = setTimeout(function () {
           btn.classList.remove("btn-copied");
           if (labelEl) labelEl.textContent = original;
         }, 2200);
@@ -113,16 +115,18 @@
     });
 
     document.querySelectorAll("[data-copy-cmd]").forEach(function (btn) {
+      var original = btn.textContent;
+      var timer;
       btn.addEventListener("click", async function () {
         var cmd = btn.getAttribute("data-copy-cmd");
         if (!cmd) return;
         var ok = await copyText(cmd);
-        if (!ok) return;
-        var original = btn.textContent;
+        if (!ok) return showToast("复制失败，请手动选中命令复制");
+        clearTimeout(timer);
         btn.classList.add("copied");
         btn.textContent = "已复制";
         showToast("已复制命令：" + cmd);
-        setTimeout(function () {
+        timer = setTimeout(function () {
           btn.classList.remove("copied");
           btn.textContent = original;
         }, 1800);

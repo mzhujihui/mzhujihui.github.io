@@ -1,7 +1,7 @@
 # zjh — AI 时代的个人主页母舰
 
 > 线上地址（部署后）：`https://mzhujihui.github.io/`
-> 与产品站零印 `https://mzhujihui.github.io/foliozero/` 同域联动，共享编辑部纸感浅色（`#F6F4EF`）与暗房深色（`#09090B`）双主题设计系统。
+> 与产品站零印 `https://mzhujihui.github.io/foliozero/` 同域联动，延续零印的纸感浅色与暗房深色，本站以暖灰墨色和细线排版。
 
 ## 设计理念
 

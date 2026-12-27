@@ -26,7 +26,6 @@ export const WORKS = [
       status: "0 B RAW",
       title: "Understands Content. Never Touches Pixels.",
       sub: "5 套 33³ Display P3 电影 3D LUT · R1–R4 端侧物理避让 · 5–18 张离线多页画刊",
-      swatches: ["#181A1F", "#4A5A5E", "#C9B99F", "#D98A4E", "#F4F2ED"],
       metrics: [
         { val: "0 Bytes", label: "原图 / 精确 GPS 出站" },
         { val: "~3.4 KB", label: "可选脱敏语义摘要" },

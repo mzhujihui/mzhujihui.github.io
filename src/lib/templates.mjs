@@ -126,11 +126,8 @@ export function renderLayout({
     <div class="site-shell">
       <header class="topbar">
         <a class="brand-link" href="/" aria-label="返回 zjh 首页">
-          <span class="brand-seal" aria-hidden="true">z</span>
-          <span class="brand-wordmark">
-            <span class="brand-name">${escapeHtml(site.handle)}</span>
-            <span class="brand-tag">PERSONAL MOTHERSHIP</span>
-          </span>
+          <span class="brand-name">${escapeHtml(site.handle)}</span>
+          <span class="brand-tag">Personal Mothership</span>
         </a>
 
         <nav class="nav-links" aria-label="主导航">
@@ -138,19 +135,18 @@ export function renderLayout({
         </nav>
 
         <div class="topbar-tools">
-          <a class="pill-tool" href="/llms.txt" title="面向 AI 助手的站内结构化速读索引">
-            <span class="pill-tool-dot" aria-hidden="true"></span>
+          <a class="tool" href="/llms.txt" title="面向 AI 助手的站内结构化速读索引">
             <span class="mono">llms.txt</span>
           </a>
           <button
             type="button"
-            class="pill-tool"
+            class="tool"
             id="theme-toggle-btn"
             aria-label="切换纸感浅色与暗房深色主题"
             aria-pressed="false"
           >
             <span class="theme-icon" id="theme-icon" aria-hidden="true"></span>
-            <span class="pill-tool-text" id="theme-label">暗房深色</span>
+            <span class="tool-text" id="theme-label">暗房深色</span>
           </button>
         </div>
       </header>
@@ -186,9 +182,6 @@ export function renderLayout({
 }
 
 function renderFeaturedWorkCard(work) {
-  const swatchesHtml = work.plate.swatches
-    .map((hex) => `<span style="background:${hex}" aria-hidden="true"></span>`)
-    .join("");
   const metricsHtml = work.plate.metrics
     .map(
       (m) => `
@@ -211,14 +204,12 @@ function renderFeaturedWorkCard(work) {
     <div>
       <div class="work-meta-row">
         <span class="work-num">${escapeHtml(work.num)}</span>
-        <span class="work-pill work-pill-accent">主推造物</span>
-        <span class="work-pill work-pill-emerald">0 Bytes 原图出站</span>
-        <span class="work-pill">${escapeHtml(work.category)}</span>
+        <span class="work-caption">${escapeHtml(work.category)}</span>
       </div>
       <h3 class="work-title">${escapeHtml(work.name)}</h3>
       <p class="work-tagline">${escapeHtml(work.subtitle)}</p>
       <p class="work-desc">${escapeHtml(work.summary)}</p>
-      <div class="work-links" style="margin-top: 18px;">
+      <div class="work-links">
         ${linksHtml}
       </div>
     </div>
@@ -226,14 +217,11 @@ function renderFeaturedWorkCard(work) {
     <aside class="foliozero-plate" aria-label="零印 FolioZero 核心技术指标面板">
       <div class="plate-head">
         <span>${escapeHtml(work.plate.kicker)}</span>
-        <span class="plate-status">
-          <span class="plate-status-dot" aria-hidden="true"></span>
-          <span>${escapeHtml(work.plate.status)}</span>
-        </span>
+        <span class="plate-status">${escapeHtml(work.plate.status)}</span>
       </div>
       <p class="plate-title">${escapeHtml(work.plate.title)}</p>
       <p class="plate-sub">${escapeHtml(work.plate.sub)}</p>
-      <div class="plate-palette" aria-hidden="true">${swatchesHtml}</div>
+      <div class="plate-palette" aria-hidden="true"></div>
       <div class="plate-metrics">${metricsHtml}</div>
     </aside>
   </article>`;
@@ -256,7 +244,7 @@ function renderSecondaryWorkCard(work) {
       .map(
         (h) => `
         <div class="wide-stat">
-          <span class="wide-stat-val mono">${escapeHtml(h.val)}</span>
+          <span class="wide-stat-val">${escapeHtml(h.val)}</span>
           <span class="wide-stat-label">${escapeHtml(h.label)}</span>
         </div>`,
       )
@@ -267,13 +255,13 @@ function renderSecondaryWorkCard(work) {
     <div>
       <div class="work-meta-row">
         <span class="work-num">${escapeHtml(work.num)}</span>
-        <span class="work-pill">${escapeHtml(work.category)}</span>
-        <span class="work-pill">${escapeHtml(work.status)}</span>
+        <span class="work-caption">${escapeHtml(work.category)}</span>
+        <span class="work-caption">${escapeHtml(work.status)}</span>
       </div>
       <h3 class="work-title">${escapeHtml(work.name)}</h3>
       <p class="work-tagline">${escapeHtml(work.subtitle)}</p>
       <p class="work-desc">${escapeHtml(work.summary)}</p>
-      <div class="work-links" style="margin-top: 16px;">
+      <div class="work-links">
         ${linksHtml}
       </div>
     </div>
@@ -288,13 +276,13 @@ function renderSecondaryWorkCard(work) {
     <div>
       <div class="work-meta-row">
         <span class="work-num">${escapeHtml(work.num)}</span>
-        <span class="work-pill">${escapeHtml(work.category)}</span>
+        <span class="work-caption">${escapeHtml(work.category)}</span>
       </div>
       <h3 class="work-title">${escapeHtml(work.name)}</h3>
       <p class="work-tagline">${escapeHtml(work.subtitle)}</p>
       <p class="work-desc">${escapeHtml(work.summary)}</p>
-      ${cmdHtml}
     </div>
+    ${cmdHtml}
     <div class="work-links">
       ${linksHtml}
     </div>
@@ -310,7 +298,7 @@ function renderNoteRow(note) {
       <p class="note-excerpt">${escapeHtml(note.summary)}</p>
     </div>
     <div class="note-side">
-      <span class="tag-chip">${escapeHtml(note.category)}</span>
+      <span class="note-category">${escapeHtml(note.category)}</span>
       <span class="read-time">${note.readingMinutes} min</span>
     </div>
   </a>`;
@@ -344,8 +332,12 @@ export function renderHomePage({ site, works, notes }) {
     </div>
     <h1 class="hero-title">
       ${escapeHtml(site.hero.headlinePrimary)}
-      <span class="hero-title-serif">${escapeHtml(site.hero.headlineSecondary)}</span>
+      <span class="hero-title-serif">${escapeHtml(site.hero.headlineSecondary).replace("AI", "<i>AI</i>")}</span>
     </h1>
+    <figure class="print">
+      <img src="/assets/west-lake.svg" width="480" height="480" alt="层叠远山与湖面上的一叶小舟" />
+      <figcaption><span>Fig. 01</span> 西湖 · 杭州 <span>West Lake</span></figcaption>
+    </figure>
     <p class="hero-lead">${site.hero.lead}</p>
     <div class="hero-actions">
       <a class="btn btn-primary" href="${escapeHtml(site.foliozeroDemo)}" target="_blank" rel="noopener noreferrer">
@@ -364,17 +356,13 @@ export function renderHomePage({ site, works, notes }) {
       <div class="section-title-group">
         <span class="section-index">01</span>
         <h2 class="section-title" id="now-heading">此刻在做</h2>
-        <span class="section-meta">NOW · ${escapeHtml(site.now.date)}</span>
+        <span class="section-meta">NOW</span>
       </div>
-      <a class="section-more" href="/about/">完整自述与品味 →</a>
+      <a class="section-more" href="/about/">自述与品味 →</a>
     </div>
 
     <div class="now-panel">
       <div class="now-aside">
-        <span class="now-badge">
-          <span class="pill-tool-dot" aria-hidden="true"></span>
-          <span>CURRENT FOCUS</span>
-        </span>
         <div class="now-date">${escapeHtml(site.now.date)}</div>
         <p class="now-caption">${escapeHtml(site.now.caption)}</p>
       </div>
@@ -389,9 +377,9 @@ export function renderHomePage({ site, works, notes }) {
       <div class="section-title-group">
         <span class="section-index">02</span>
         <h2 class="section-title" id="works-heading">精选造物</h2>
-        <span class="section-meta">SELECTED WORKS · 01–04</span>
+        <span class="section-meta">SELECTED WORKS</span>
       </div>
-      <a class="section-more" href="/works/">查看全部造物详情 →</a>
+      <a class="section-more" href="/works/">全部作品 →</a>
     </div>
 
     <div class="works-grid">
@@ -403,10 +391,10 @@ export function renderHomePage({ site, works, notes }) {
     <div class="section-head">
       <div class="section-title-group">
         <span class="section-index">03</span>
-        <h2 class="section-title" id="notes-heading">最新思考与短记</h2>
-        <span class="section-meta">NOTES · MARKDOWN DRIVEN</span>
+        <h2 class="section-title" id="notes-heading">思考与短记</h2>
+        <span class="section-meta">NOTES</span>
       </div>
-      <a class="section-more" href="/notes/">全部文章与 .md 原文 →</a>
+      <a class="section-more" href="/notes/">全部日志 →</a>
     </div>
 
     <div class="notes-list">
@@ -416,7 +404,7 @@ export function renderHomePage({ site, works, notes }) {
 
   <section class="ai-strip" aria-label="AI 时代双栖阅读入口">
     <div class="ai-strip-copy">
-      <span class="ai-strip-kicker">AI-NATIVE READABILITY · ZERO HTML NOISE</span>
+      <span class="ai-strip-kicker">AI READING</span>
       <h2 class="ai-strip-title">既给人看，也直接交给你的 AI 读</h2>
       <p class="ai-strip-desc">
         全站内容在构建时自动导出为标准 <code>/llms.txt</code> 与包含所有作品与文章全文的 <code>/llms-full.txt</code>，无需爬虫清洗，也没有在线聊天框噪音。
@@ -449,9 +437,8 @@ export function renderWorksPage({ works }) {
           <div>
             <div class="work-meta-row">
               <span class="work-num">${escapeHtml(work.num)}</span>
-              ${work.featured ? `<span class="work-pill work-pill-accent">主推作品</span>` : ""}
-              <span class="work-pill">${escapeHtml(work.category)}</span>
-              <span class="work-pill">${escapeHtml(work.status)}</span>
+              <span class="work-caption">${escapeHtml(work.category)}</span>
+              <span class="work-caption">${escapeHtml(work.status)}</span>
             </div>
             <h2 class="work-detail-title">${escapeHtml(work.name)}</h2>
             <p class="work-tagline">${escapeHtml(work.subtitle)}</p>
@@ -549,7 +536,7 @@ export function renderArticlePage({ site, note, prevNote, nextNote }) {
   ].join("\n");
 
   const tagsHtml = (note.tags || [])
-    .map((t) => `<span class="tag-chip">${escapeHtml(t)}</span>`)
+    .map((t) => `<span>${escapeHtml(t)}</span>`)
     .join("");
 
   const pagerHtml =
@@ -593,9 +580,9 @@ export function renderArticlePage({ site, note, prevNote, nextNote }) {
         <span>·</span>
         <span>约 ${note.readingMinutes} 分钟阅读</span>
       </div>
-      <h1 class="article-title">${escapeHtml(note.title)}</h1>
+      <h1 class="article-title">${escapeHtml(note.title).replace(/^(.{8,}?)：/, "$1：<br>")}</h1>
       <p class="article-summary">${escapeHtml(note.summary)}</p>
-      <div class="work-meta-row">${tagsHtml}</div>
+      <div class="article-tags">${tagsHtml}</div>
     </header>
 
     <div class="prose">
@@ -662,7 +649,7 @@ export function renderAboutPage({ site }) {
     <p class="page-desc">${escapeHtml(site.about.lead)}</p>
   </header>
 
-  <section class="section-block" aria-labelledby="bio-heading">
+  <section class="section-block about-bio" aria-labelledby="bio-heading">
     <div class="section-head">
       <div class="section-title-group">
         <span class="section-index">01</span>
@@ -670,7 +657,7 @@ export function renderAboutPage({ site }) {
         <span class="section-meta">${escapeHtml(site.locationZh)}</span>
       </div>
     </div>
-    <div class="prose" style="max-width: 720px;">
+    <div class="prose">
       ${bioHtml}
     </div>
   </section>
@@ -688,7 +675,7 @@ export function renderAboutPage({ site }) {
     </div>
   </section>
 
-  <section class="section-block" aria-labelledby="open-heading">
+  <section class="section-block open-topics" aria-labelledby="open-heading">
     <div class="section-head">
       <div class="section-title-group">
         <span class="section-index">03</span>
