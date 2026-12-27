@@ -635,6 +635,88 @@ button {
 }
 .watch-essay p + p { margin-top: 1.15em; }
 
+/* 伴听条 */
+.soundtrack {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: clamp(12px, 2vw, 24px);
+  margin-top: 20px;
+  padding: 14px 0;
+  border-block: 1px solid var(--rule);
+}
+.soundtrack-record, .soundtrack-toggle {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--keyline);
+  border-radius: 50%;
+  color: var(--copper);
+}
+.soundtrack-record {
+  background: radial-gradient(circle, var(--copper) 0 3px, transparent 3.5px 7px,
+    var(--keyline) 7.5px 8px, transparent 8.5px 13px, var(--rule) 13.5px 14px, transparent 14.5px);
+}
+.soundtrack-toggle::before {
+  content: "";
+  margin-left: 3px;
+  border: solid transparent;
+  border-width: 6px 0 6px 10px;
+  border-left-color: currentColor;
+}
+.soundtrack-toggle:hover, .is-playing .soundtrack-toggle { border-color: var(--copper); }
+.is-playing .soundtrack-toggle::before {
+  width: 10px;
+  height: 12px;
+  margin: 0;
+  border: solid currentColor;
+  border-width: 0 3px;
+}
+.soundtrack-meta, .soundtrack-progress {
+  display: flex;
+  align-items: baseline;
+  gap: 2px 16px;
+}
+.soundtrack-meta { flex-wrap: wrap; font: 16px/1.6 var(--serif); }
+.soundtrack .mono { font-size: 12px; color: var(--muted); }
+.soundtrack-link { padding: 8px 0; font-size: 13px; color: var(--copper); }
+.soundtrack-link:hover { text-decoration: underline; text-underline-offset: 4px; }
+.soundtrack-progress { align-items: center; }
+.soundtrack-progress input {
+  appearance: none;
+  min-width: 0;
+  flex: 1;
+  height: 24px;
+  margin: 0;
+  cursor: pointer;
+  background: linear-gradient(to right, var(--copper) var(--played, 0%), var(--keyline) 0) center / 100% 1px no-repeat;
+}
+.soundtrack-progress input:focus-visible { outline-offset: 0; outline-width: 1px; }
+.soundtrack-progress input::-webkit-slider-thumb {
+  appearance: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--copper);
+}
+.soundtrack-progress input::-moz-range-thumb {
+  width: 8px;
+  height: 8px;
+  border: 0;
+  background: var(--copper);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .is-playing .soundtrack-toggle { animation: soundtrack-pulse 1.8s ease-in-out infinite alternate; }
+  @keyframes soundtrack-pulse { to { border-color: var(--rule); } }
+}
+@media (max-width: 520px) {
+  .soundtrack { gap: 10px; padding: 12px 0; }
+  .soundtrack-meta { display: grid; font-size: 15px; }
+  .soundtrack .mono { font-size: 11px; }
+  .soundtrack-progress { gap: 8px; }
+}
+
 /* 剧照轻灯箱 */
 .lightbox {
   padding: 0;

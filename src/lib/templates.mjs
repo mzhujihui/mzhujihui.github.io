@@ -524,6 +524,36 @@ export function renderWorksPage({ works }) {
   `;
 }
 
+export function renderSoundtrack(track) {
+  if (!track) return "";
+  const title = escapeHtml(track.title);
+  const link = `<a class="soundtrack-link" href="${escapeHtml(track.externalUrl)}"
+    target="_blank" rel="noopener noreferrer" aria-label="收听《${title}》${escapeHtml(track.externalLabel)}">${escapeHtml(track.externalLabel)} ↗</a>`;
+  const meta = `<div class="soundtrack-meta">
+      <span><strong>${title}</strong> · ${escapeHtml(track.artist)}</span>
+      <span class="soundtrack-note mono" role="status">${escapeHtml(track.note)}</span>
+    </div>`;
+  if (!track.previewUrl) {
+    return `<div class="soundtrack">
+      <span class="soundtrack-record" aria-hidden="true"></span>
+      ${meta}
+      ${link}
+    </div>`;
+  }
+  return `<div class="soundtrack" data-soundtrack>
+    <audio preload="none" data-src="${escapeHtml(track.previewUrl)}"></audio>
+    <button type="button" class="soundtrack-toggle" aria-label="播放《${title}》"></button>
+    <div class="soundtrack-body">
+      ${meta}
+      <div class="soundtrack-progress">
+        <input type="range" min="0" max="30" value="0" aria-label="《${title}》试听进度">
+        <span class="mono">0:00 / 0:30</span>
+      </div>
+    </div>
+    ${link}
+  </div>`;
+}
+
 export function renderWatchingPage({ watching }) {
   const entriesHtml = watching
     .map((entry) => {
@@ -577,6 +607,7 @@ export function renderWatchingPage({ watching }) {
           ${framesHtml}
         </div>
 
+        ${renderSoundtrack(entry.soundtrack)}
         <div class="watch-essay">
           ${paragraphsHtml}
         </div>

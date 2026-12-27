@@ -199,6 +199,9 @@ function buildLlmsFullTxt(site, works, notes, watching) {
       `### ${item.num} · ${item.title}`,
       `- Category: ${item.meta} | Year: ${item.year}`,
       `- Web URL: ${base}/watching/#${item.id}`,
+      ...(item.soundtrack
+        ? [`- Soundtrack: 《${item.soundtrack.title}》 — ${item.soundtrack.artist}（${item.soundtrack.note.split(" · ")[0]}）`]
+        : []),
       "",
       ...item.paragraphs.map((p) => `${p}\n`),
     ]),

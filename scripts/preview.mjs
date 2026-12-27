@@ -24,6 +24,10 @@ const MIME_TYPES = {
   ".jpg": "image/jpeg",
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
+  ".m4a": "audio/mp4",
+  ".mp3": "audio/mpeg",
+  ".wav": "audio/wav",
+  ".ogg": "audio/ogg",
   ".md": "text/markdown; charset=utf-8",
   ".txt": "text/plain; charset=utf-8",
   ".xml": "application/xml; charset=utf-8",
@@ -58,10 +62,30 @@ const server = http.createServer((req, res) => {
     return;
   }
   const ext = path.extname(filePath).toLowerCase();
-  res.writeHead(200, {
+  const headers = {
     "Content-Type": MIME_TYPES[ext] || "application/octet-stream",
     "Cache-Control": "no-cache",
-  });
+  };
+  // Chrome 需要服务器支持字节范围才能跳转到本地音频的指定位置。
+  if (headers["Content-Type"].startsWith("audio/")) {
+    const size = fs.statSync(filePath).size;
+    headers["Accept-Ranges"] = "bytes";
+    headers["Content-Length"] = size;
+    const range = req.headers.range?.match(/^bytes=(\d+)-(\d*)$/);
+    if (range) {
+      const start = Number(range[1]);
+      const end = Math.min(Number(range[2] || size - 1), size - 1);
+      if (start > end) {
+        res.writeHead(416, { "Content-Range": `bytes */${size}` });
+        return res.end();
+      }
+      headers["Content-Length"] = end - start + 1;
+      headers["Content-Range"] = `bytes ${start}-${end}/${size}`;
+      res.writeHead(206, headers);
+      return fs.createReadStream(filePath, { start, end }).pipe(res);
+    }
+  }
+  res.writeHead(200, headers);
   fs.createReadStream(filePath).pipe(res);
 });
 

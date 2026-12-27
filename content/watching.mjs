@@ -94,6 +94,13 @@ export const WATCHING = [
     year: "2015",
     meta: "剧集重温 · 钟汉良 · 何以琛",
     layout: "cinema-wide",
+    soundtrack: {
+      title: "何以爱情",
+      artist: "钟汉良",
+      note: "片尾曲",
+      externalUrl: "https://music.apple.com/us/album/%E4%BD%95%E4%BB%A5%E6%84%9B%E6%83%85/956770054?i=956770062&uo=4",
+      externalLabel: "完整版",
+    },
     homeImage: "/assets/watching/heyi-rain-car.jpg",
     homeImageAlt: "《何以笙箫默》雨夜车内钟汉良隔窗凝望高清剧照",
     homeImagePos: "42% 28%",

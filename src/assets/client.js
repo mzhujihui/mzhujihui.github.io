@@ -192,8 +192,85 @@
     });
   }
 
+  function initSoundtracks() {
+    var resetActive;
+
+    function clock(seconds) {
+      return Math.floor(seconds / 60) + ":" + String(Math.floor(seconds % 60)).padStart(2, "0");
+    }
+
+    document.querySelectorAll("[data-soundtrack]").forEach(function (strip) {
+      var audio = strip.querySelector("audio");
+      var button = strip.querySelector("button");
+      var range = strip.querySelector("input");
+      var time = strip.querySelector(".soundtrack-progress span");
+      var title = strip.querySelector("strong").textContent;
+      var note = strip.querySelector(".soundtrack-note");
+      var original = note.textContent;
+      var pendingSeek = 0;
+
+      function update() {
+        var duration = Number.isFinite(audio.duration) && audio.duration > 0 ? audio.duration : 30;
+        var position = audio.readyState ? audio.currentTime : pendingSeek;
+        range.max = Math.ceil(duration);
+        range.value = Math.floor(position);
+        range.style.setProperty("--played", (position / duration) * 100 + "%");
+        time.textContent = clock(position) + " / " + clock(duration);
+        range.setAttribute("aria-valuetext", time.textContent);
+        strip.classList.toggle("is-playing", !audio.paused);
+        button.setAttribute("aria-label", (audio.paused ? "播放" : "暂停") + "《" + title + "》");
+      }
+
+      function reset() {
+        audio.pause();
+        pendingSeek = 0;
+        if (audio.readyState) audio.currentTime = 0;
+        if (resetActive === reset) resetActive = null;
+        update();
+      }
+
+      function unavailable() {
+        reset();
+        note.textContent = "试听暂不可用，可点击右侧收听完整版";
+      }
+
+      button.addEventListener("click", async function () {
+        if (!audio.paused) {
+          audio.pause();
+          return;
+        }
+        if (resetActive && resetActive !== reset) resetActive();
+        resetActive = reset;
+        note.textContent = original;
+        if (!audio.src || audio.error) audio.src = audio.dataset.src;
+        try {
+          await audio.play();
+        } catch (error) {
+          if (error.name !== "AbortError") unavailable();
+        }
+      });
+      range.addEventListener("input", function () {
+        if (audio.readyState) audio.currentTime = range.valueAsNumber;
+        else pendingSeek = range.valueAsNumber;
+        update();
+      });
+      audio.addEventListener("loadedmetadata", function () {
+        if (pendingSeek) audio.currentTime = Math.min(pendingSeek, audio.duration);
+        pendingSeek = 0;
+        update();
+      });
+      ["play", "pause", "timeupdate", "durationchange"].forEach(function (event) {
+        audio.addEventListener(event, update);
+      });
+      audio.addEventListener("ended", reset);
+      audio.addEventListener("error", unavailable);
+      update();
+    });
+  }
+
   initTheme();
   initCopyButtons();
   initNotesFilter();
   initLightbox();
+  initSoundtracks();
 })();

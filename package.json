@@ -10,7 +10,8 @@
   "scripts": {
     "build": "node src/build.mjs",
     "preview": "node scripts/preview.mjs",
-    "test": "node --test scripts/markdown.test.mjs",
+    "optimize:img": "node scripts/optimize-image.mjs",
+    "test": "node --test scripts/*.test.mjs",
     "verify": "node scripts/verify.mjs",
     "check": "npm run build && npm run test && npm run verify"
   }

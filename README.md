@@ -31,10 +31,16 @@ tags: [AI-Native]
 ```bash
 npm run build      # 构建纯静态产物到 dist/
 npm run preview    # 在 http://127.0.0.1:4180/ 启动本地预览
-npm run test       # 运行 Markdown 解析单元测试
+npm run test       # 运行单元测试
 npm run verify     # 运行构建产物完整性与零坏链门禁校验
 npm run check      # 一键执行 build + test + verify
 ```
+
+## 图片压缩
+
+- `npm run optimize:img -- photo.jpg` 默认限宽 1400px、质量 84，写入同级 `optimized/`，不覆盖原图。
+- `npm run optimize:img -- photos/ --max-width 960 --quality 80 --out small/` 批量处理目录内图片，优先用 cwebp，缺少时用 macOS sips 输出 JPG。
+- `npm run optimize:img -- photo.png --format jpg --out cover.jpg` 单张可指定文件名，强制格式可选 `webp` 或 `jpg`，需对应工具。
 
 ## 预留自定义域名
 
